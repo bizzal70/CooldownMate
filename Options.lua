@@ -1,0 +1,221 @@
+local addonName, ns = ...
+
+-- A small options window, drawn from plain colours so it needs no texture
+-- files. Most of it can also be set with /cdm.
+
+local ACCENT_R, ACCENT_G, ACCENT_B = 0.50, 0.82, 0.85
+
+local window
+local controls = {}
+
+local function Fill(frame, r, g, b, a)
+    local texture = frame:CreateTexture(nil, "BACKGROUND")
+    texture:SetAllPoints()
+    texture:SetColorTexture(r, g, b, a)
+    return texture
+end
+
+local function Outline(frame, alpha)
+    local function Edge(point1, point2, isVertical)
+        local edge = frame:CreateTexture(nil, "BORDER")
+        edge:SetColorTexture(ACCENT_R, ACCENT_G, ACCENT_B, alpha)
+        edge:SetPoint(point1)
+        edge:SetPoint(point2)
+        if isVertical then edge:SetWidth(1) else edge:SetHeight(1) end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", false)
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", false)
+    Edge("TOPLEFT", "BOTTOMLEFT", true)
+    Edge("TOPRIGHT", "BOTTOMRIGHT", true)
+end
+
+-- A row that reads its text and tick from the saved settings each time it
+-- is refreshed, and changes them when clicked.
+local function CreateRow(parent, y, isCheckbox, getText, isTicked, onClick)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetSize(300, 24)
+    row:SetPoint("TOPLEFT", 14, y)
+    local hover = row:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.07)
+
+    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local tick
+    if isCheckbox then
+        local box = CreateFrame("Frame", nil, row)
+        box:SetSize(14, 14)
+        box:SetPoint("LEFT", 2, 0)
+        Fill(box, 0, 0, 0, 0.5)
+        Outline(box, 0.7)
+        tick = box:CreateTexture(nil, "ARTWORK")
+        tick:SetPoint("TOPLEFT", 3, -3)
+        tick:SetPoint("BOTTOMRIGHT", -3, 3)
+        tick:SetColorTexture(ACCENT_R, ACCENT_G, ACCENT_B, 1)
+        label:SetPoint("LEFT", box, "RIGHT", 8, 0)
+    else
+        Fill(row, 1, 1, 1, 0.06)
+        Outline(row, 0.35)
+        label:SetPoint("CENTER")
+    end
+
+    row.label, row.isCheckbox = label, isCheckbox
+    function row.Refresh()
+        label:SetText(getText())
+        if tick then
+            tick:SetShown(isTicked() and true or false)
+        end
+    end
+    row:SetScript("OnClick", function()
+        onClick()
+        ns.Refresh()
+        ns.RefreshOptions()
+    end)
+    controls[#controls + 1] = row
+    return row
+end
+
+local function CreateWindow()
+    window = CreateFrame("Frame", addonName .. "Options", UIParent)
+    window:SetSize(328, 296)
+    -- Where you last put it, or the middle.
+    local saved = ns.db.optionsPoint
+    if type(saved) == "table" and saved[1] then
+        window:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
+    else
+        window:SetPoint("CENTER")
+    end
+    window:SetFrameStrata("HIGH")
+    window:SetToplevel(true)
+    window:EnableMouse(true)
+    window:SetMovable(true)
+    window:SetClampedToScreen(true)
+    window:RegisterForDrag("LeftButton")
+    window:SetScript("OnDragStart", window.StartMoving)
+    window:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relativePoint, x, y = self:GetPoint()
+        ns.db.optionsPoint = { point, relativePoint, x, y }
+    end)
+    window:Hide()
+    Fill(window, 0.05, 0.05, 0.06, 0.97)
+    Outline(window, 0.55)
+    -- Lets Escape close the window.
+    tinsert(UISpecialFrames, addonName .. "Options")
+
+    ns.CloseWithPadB(_G[addonName .. "Options"], addonName .. "Options")
+    local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 14, -12)
+    title:SetText("CooldownMate")
+
+    local close = CreateFrame("Button", nil, window)
+    close:SetSize(30, 30)
+    close:SetPoint("TOPRIGHT", -2, -2)
+    local closeHover = close:CreateTexture(nil, "HIGHLIGHT")
+    closeHover:SetAllPoints()
+    closeHover:SetColorTexture(0.9, 0.2, 0.2, 0.45)
+    local closeLabel = close:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    closeLabel:SetPoint("CENTER")
+    closeLabel:SetText("x")
+    close:SetScript("OnClick", function() window:Hide() end)
+
+    CreateRow(window, -46, true,
+        function() return "Lock in place (clicks go through it)" end,
+        function() return ns.db.locked end,
+        function() ns.db.locked = not ns.db.locked end)
+    CreateRow(window, -74, true,
+        function() return "Show only in fights" end,
+        function() return ns.db.onlyInFights end,
+        function() ns.db.onlyInFights = not ns.db.onlyInFights end)
+    CreateRow(window, -102, true,
+        function() return "Countdown numbers" end,
+        function() return ns.db.numbers end,
+        function() ns.db.numbers = not ns.db.numbers end)
+    CreateRow(window, -130, true,
+        function() return "Show the minimap button" end,
+        function() return ns.db.minimapButton end,
+        function()
+            ns.db.minimapButton = not ns.db.minimapButton
+            ns.UpdateMinimapButton()
+        end)
+    -- Cycle through the choices.
+    CreateRow(window, -166, false,
+        function() return "Icon size: " .. ns.Size().label end,
+        nil,
+        function() ns.db.size = ns.NextKey(ns.SIZES, ns.Size().key) end)
+    CreateRow(window, -196, false,
+        function() return "Grows: " .. ns.Grow().label:lower() end,
+        nil,
+        function() ns.db.grow = ns.NextKey(ns.GROWS, ns.Grow().key) end)
+    CreateRow(window, -226, false,
+        function() return "Show sample cooldowns" end,
+        nil,
+        function() ns.Test() end)
+    CreateRow(window, -256, false,
+        function() return "Put the bar back in the middle" end,
+        nil,
+        function()
+            ns.db.point = nil
+            ns.PlaceBar()
+        end)
+end
+
+-- As wide as the longest line needs (a bigger text size, or a handheld's
+-- scaling, makes the text wider than the window was made for).
+local ROW_WIDTH, WINDOW_WIDTH = 300, 328
+function ns.FitOptions()
+    if not window then return end
+    local widest = ROW_WIDTH
+    for _, control in ipairs(controls) do
+        local width = tonumber((control.label:GetStringWidth())) or 0
+        -- A tick box and its gap come before a checkbox's text; a button's text is centred.
+        local needed = control.isCheckbox and (2 + 14 + 8 + width + 10) or (width + 24)
+        if needed > widest then widest = math.ceil(needed) end
+    end
+    for _, control in ipairs(controls) do control:SetWidth(widest) end
+    window:SetWidth(math.max(WINDOW_WIDTH, widest + 28))
+    return widest
+end
+
+function ns.RefreshOptions()
+    for _, control in ipairs(controls) do
+        control.Refresh()
+    end
+    ns.FitOptions()
+end
+
+function ns.ToggleOptions()
+    if not window then CreateWindow() end
+    if window:IsShown() then
+        window:Hide()
+    else
+        ns.RefreshOptions()
+        window:Show()
+        -- Again once the text has been drawn and measured.
+        if C_Timer and C_Timer.After then C_Timer.After(0, function() ns.Try("FitOptions", ns.FitOptions) end) end
+    end
+end
+
+-- Listed in the game's own Options > AddOns, with a button that opens this
+-- window: that's where many players look first.
+local function RegisterSettings()
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+    local panel = CreateFrame("Frame")
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("CooldownMate")
+    local text = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    text:SetWidth(520)
+    text:SetJustifyH("LEFT")
+    text:SetText("Shows your abilities on cooldown in one bar you can drag anywhere, each with its swirl and a countdown.")
+    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    open:SetSize(220, 26)
+    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    open:SetText("Open CooldownMate's options")
+    open:SetScript("OnClick", function()
+        ns.ToggleOptions()
+    end)
+    local category = Settings.RegisterCanvasLayoutCategory(panel, "CooldownMate")
+    Settings.RegisterAddOnCategory(category)
+end
+ns.Try("RegisterSettings", RegisterSettings)

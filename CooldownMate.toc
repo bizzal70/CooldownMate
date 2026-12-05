@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: CooldownMate
+## Notes: Your abilities on cooldown in one bar you can drag anywhere, each with its swirl and a countdown. Type /cdm.
+## Author: bizzal70
+## Version: 0.1.0-test1
+## SavedVariables: CooldownMateDB
+## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+## AddonCompartmentFunc: CooldownMate_OnAddonCompartmentClick
+
+ErrorLog.lua
+PadClose.lua
+DPad.lua
+Core.lua
+Bar.lua
+Options.lua
+MinimapButton.lua
