@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.1.0-test6
+
+- **Sample cooldowns switch on and off.** The options button (and `/cmate test`) shows them, and a second click hides them at once instead of waiting for them to run out.
+
 ## 0.1.0-test5
 
 - **The command is now `/cmate`** (or `/cooldownmate`). `/cdm` is the game's own: it opens its Cooldown Settings, so CooldownMate's options and commands never came up.

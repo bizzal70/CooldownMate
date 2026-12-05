@@ -228,7 +228,23 @@ local SAMPLES = {
     { "Interface\\Icons\\Ability_Warrior_Charge", 25 },
     { "Interface\\Icons\\Spell_Nature_Lightning", 90 },
 }
+-- Whether the samples are showing.
+function ns.Testing()
+    for _, entry in pairs(ns.running) do
+        if entry.test then return true end
+    end
+    return false
+end
+
+-- Samples on, or off again if they are showing.
 function ns.Test()
+    if ns.Testing() then
+        for key, entry in pairs(ns.running) do
+            if entry.test then ns.running[key] = nil end
+        end
+        if ns.Refresh then ns.Refresh() end
+        return false
+    end
     local now = GetTime()
     for index, sample in ipairs(SAMPLES) do
         local key = "sample" .. index
@@ -238,6 +254,7 @@ function ns.Test()
         }
     end
     if ns.Refresh then ns.Refresh() end
+    return true
 end
 
 ---------------------------------------------------------------------------
@@ -259,8 +276,8 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.Print(command == "bars" and "Showing a timer bar for each cooldown." or "Showing a row of icons.")
         ns.Refresh(); ns.RefreshOptions()
     elseif command == "test" then
-        ns.Test()
-        ns.Print("Showing sample cooldowns for a few seconds.")
+        ns.Print(ns.Test() and "Showing sample cooldowns. /cmate test again hides them." or "Sample cooldowns hidden.")
+        if ns.RefreshOptions then ns.RefreshOptions() end
     elseif command == "reset" then
         ns.db.point = nil
         ns.PlaceBar()

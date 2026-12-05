@@ -151,7 +151,7 @@ local function CreateWindow()
         nil,
         function() ns.db.grow = ns.NextKey(ns.GROWS, ns.Grow().key) end)
     CreateRow(window, -256, false,
-        function() return "Show sample cooldowns" end,
+        function() return ns.Testing() and "Hide sample cooldowns" or "Show sample cooldowns" end,
         nil,
         function() ns.Test() end)
     CreateRow(window, -286, false,
