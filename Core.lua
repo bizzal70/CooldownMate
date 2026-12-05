@@ -177,10 +177,10 @@ local function Started(button, method, ...)
     if method == "SetCooldown" and Plain(args[1]) and Plain(args[2]) then
         start, duration = args[1], args[2]
         -- Nothing on cooldown (the game sets 0 to clear it).
-        if duration == 0 then Forget(button); return end
+        if duration == 0 then ns.Log("  -> zero: forget"); Forget(button); return end
         -- Only the global cooldown: not shown, and an ability already
         -- showing from this button keeps showing.
-        if duration < ns.MIN_SECONDS then return end
+        if duration < ns.MIN_SECONDS then ns.Log("  -> global cooldown: ignored"); return end
         ns.seen.plain = ns.seen.plain + 1
     else
         ns.seen.hidden = ns.seen.hidden + 1
@@ -198,6 +198,7 @@ local function Started(button, method, ...)
         entry = { key = key, started = GetTime() }
         ns.running[key] = entry
         ns.seen.started = ns.seen.started + 1
+        ns.Log("  -> new entry " .. tostring(Plain(texture) and texture or "?") .. (start and "" or " (values hidden)"))
     end
     entry.button, entry.slot, entry.texture = button, SlotOf(button), texture
     entry.method, entry.args = method, args
@@ -220,15 +221,22 @@ local function Watch(button)
     ns.watched = (ns.watched or 0) + 1
     for _, method in ipairs({ "SetCooldown", "SetCooldownFromDurationObject", "SetCooldownDuration" }) do
         if type(cooldown[method]) == "function" then
-            pcall(hooksecurefunc, cooldown, method, function(_, ...) ns.Try("Started", Started, button, method, ...) end)
+            pcall(hooksecurefunc, cooldown, method, function(_, ...)
+                ns.Try("LogCall", ns.LogCall, button, method, ...)
+                ns.Try("Started", Started, button, method, ...)
+            end)
         end
     end
     if type(cooldown.Clear) == "function" then
-        pcall(hooksecurefunc, cooldown, "Clear", function() ns.Try("Forget", Forget, button) end)
+        pcall(hooksecurefunc, cooldown, "Clear", function()
+            ns.Try("Log", ns.Log, "CLEAR " .. tostring(button:GetName()))
+            ns.Try("Forget", Forget, button)
+        end)
     end
     if cooldown.HookScript then
         cooldown:HookScript("OnCooldownDone", function()
             ns.seen.done = ns.seen.done + 1
+            ns.Try("Log", ns.Log, "DONE " .. tostring(button:GetName()))
             ns.Try("Forget", Forget, button)
         end)
     end
@@ -320,6 +328,8 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.Print(("Watching %d action buttons."):format(ns.watched or 0))
     elseif command == "errors" then
         ns.ErrorCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
+    elseif command == "log" then
+        ns.LogCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
     elseif command == "debug" then
         local count, readable, learnedOnly, unknown = 0, 0, 0, 0
         for _, entry in pairs(ns.running) do
@@ -361,11 +371,16 @@ frame:SetScript("OnEvent", function(self, event, loaded)
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         ns.Try("FindButtons", FindButtons)
+        if ns.LogOn() then
+            ns.Log(("LOGIN CooldownMate %s, watching %d buttons"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")), ns.watched or 0))
+            ns.Print("Recording a test log. /reload to save it; /cdm log turns it off.")
+        end
         if ns.PlaceBar then ns.Try("PlaceBar", ns.PlaceBar) end
         -- Some layouts (the controller's) build their buttons a little later.
-        C_Timer.After(2, function() ns.Try("FindButtons", FindButtons) end)
-        C_Timer.After(10, function() ns.Try("FindButtons", FindButtons) end)
+        C_Timer.After(2, function() ns.Try("FindButtons", FindButtons); ns.Log("FIND watching " .. (ns.watched or 0)) end)
+        C_Timer.After(10, function() ns.Try("FindButtons", FindButtons); ns.Log("FIND watching " .. (ns.watched or 0)) end)
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
+        ns.Log(event == "PLAYER_REGEN_DISABLED" and "FIGHT STARTS" or "FIGHT ENDS")
         if ns.Refresh then ns.Refresh() end
     end
 end)

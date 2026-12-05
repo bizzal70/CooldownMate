@@ -169,6 +169,7 @@ function ns.Refresh()
         end
         icon:Show()
     end
+    ns.LogShown(list, count)
     for index = count + 1, #icons do
         icons[index]:Hide()
         icons[index].entry = nil

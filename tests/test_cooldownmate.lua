@@ -155,5 +155,15 @@ check(ns.db.grow == "left", "the grow button goes to the next direction")
 rows["Show the minimap button"].__scripts.OnClick()
 check(not ns.db.minimapButton and not CooldownMateMinimapButton.__shown, "the minimap button can be hidden")
 
+-- 13. The test log recorded the calls and the bar.
+local calls, bars, hidden = 0, 0, 0
+for _, line in ipairs(CooldownMateDB.log or {}) do
+    if line:find(" CALL ActionButton1 SetCooldown(", 1, true) then calls = calls + 1 end
+    if line:find(" BAR ", 1, true) then bars = bars + 1 end
+    if line:find("secret", 1, true) then hidden = hidden + 1 end
+end
+check(calls > 0 and bars > 0 and hidden > 0, ("the test log has the calls (%d), the bar (%d) and hidden values (%d)"):format(calls, bars, hidden))
+SlashCmdList.COOLDOWNMATE("log")
+check(not ns.LogOn(), "/cdm log turns it off")
 -- 13. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")
