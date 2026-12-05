@@ -24,6 +24,7 @@ ns.MIN_SECONDS = 2.0
 
 local defaults = {
     locked = false,        -- dragging on (until locked in the options)
+    look = "icons",        -- "icons" (a row of squares) or "bars" (a timer bar each), see ns.LOOKS
     size = "medium",       -- icon size, see ns.SIZES
     grow = "right",        -- which way the bar grows, see ns.GROWS
     onlyInFights = false,  -- show the bar only in a fight
@@ -34,10 +35,15 @@ local defaults = {
     learned = {},          -- spell ID -> how long its cooldown lasted, last time it could be read
 }
 
+ns.LOOKS = {
+    { key = "icons", label = "Icons" },
+    { key = "bars", label = "Bars" },
+}
+-- px: an icon's side; barWidth: a timer bar's length in the bars look.
 ns.SIZES = {
-    { key = "small", label = "Small", px = 32 },
-    { key = "medium", label = "Medium", px = 40 },
-    { key = "large", label = "Large", px = 52 },
+    { key = "small", label = "Small", px = 32, barWidth = 150 },
+    { key = "medium", label = "Medium", px = 40, barWidth = 180 },
+    { key = "large", label = "Large", px = 52, barWidth = 220 },
 }
 ns.GROWS = {
     { key = "right", label = "To the right" },
@@ -52,6 +58,7 @@ local function Pick(list, key)
 end
 function ns.Size() return Pick(ns.SIZES, ns.db and ns.db.size) end
 function ns.Grow() return Pick(ns.GROWS, ns.db and ns.db.grow) end
+function ns.Look() return Pick(ns.LOOKS, ns.db and ns.db.look) end
 -- The next one in a list after the current key (the options cycle through).
 function ns.NextKey(list, key)
     for index, entry in ipairs(list) do
@@ -247,6 +254,10 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.db.locked = command == "lock"
         ns.Print(ns.db.locked and "Locked in place." or "Unlocked: drag the bar to move it.")
         ns.Refresh(); ns.RefreshOptions()
+    elseif command == "bars" or command == "icons" then
+        ns.db.look = command
+        ns.Print(command == "bars" and "Showing a timer bar for each cooldown." or "Showing a row of icons.")
+        ns.Refresh(); ns.RefreshOptions()
     elseif command == "test" then
         ns.Test()
         ns.Print("Showing sample cooldowns for a few seconds.")
@@ -271,6 +282,7 @@ SlashCmdList.COOLDOWNMATE = function(msg)
     else
         ns.Print("/cdm - the options")
         ns.Print("/cdm lock or unlock - keep the bar where it is, or drag it")
+        ns.Print("/cdm bars or icons - a timer bar for each cooldown, or a row of icons")
         ns.Print("/cdm test - sample cooldowns, to see the bar and place it")
         ns.Print("/cdm reset - the bar back to the middle of the screen")
         ns.Print("/cdm button - show or hide the minimap button")

@@ -138,7 +138,28 @@ IN_COMBAT = false
 ns.db.onlyInFights = false
 Tick(11)
 
--- 9. Samples and moving.
+-- 9. The bars look: a timer bar each, with the spell's name and time left,
+-- stacked downwards.
+SlashCmdList.COOLDOWNMATE("bars")
+check(ns.Look().key == "bars", "/cdm bars switches to the bars look")
+Cast(JUDGEMENT, 10)
+Cast(HAMMER, 60)
+icons = Shown()
+check(#icons == 2 and icons[1].timer.__shown and icons[1].label.__text == "Judgement" and icons[1].time.__text == "10",
+    "each cooldown gets a bar with its name and time: " .. tostring(icons[1].label.__text) .. " " .. tostring(icons[1].time.__text))
+check(not icons[1].text.__shown, "no big number on the picture then")
+check(icons[2].__point[1] == "TOP" and icons[2].__point[5] == -(28 + 4), "bars stack downwards: " .. tostring(icons[2].__point[5]))
+local filled
+icons[1].timer.SetValue = function(_, v) filled = v end
+Tick(5)
+check(math.abs(filled - 0.5) < 0.01, "the bar empties as time runs: " .. tostring(filled))
+SlashCmdList.COOLDOWNMATE("icons")
+icons = Shown()
+check(not icons[1].timer.__shown and icons[1].text.__shown, "/cdm icons goes back to the icons")
+Tick(60)
+check(#Shown() == 0, "both run out")
+
+-- 10. Samples and moving.
 SlashCmdList.COOLDOWNMATE("test")
 check(#Shown() == 4, "/cdm test shows four sample cooldowns")
 Tick(91)
@@ -149,11 +170,11 @@ check(type(ns.db.point) == "table" and ns.db.point[1] == "CENTER", "dragging sav
 SlashCmdList.COOLDOWNMATE("reset")
 check(ns.db.point == nil and bar.__point[4] == 0 and bar.__point[5] == -180, "/cdm reset puts it back")
 
--- 10. Numbers.
+-- 11. Numbers.
 check(ns.FormatSeconds(125) == "3m" and ns.FormatSeconds(59.2) == "60" and ns.FormatSeconds(2.04) == "2.0",
     "numbers read as minutes, seconds, and tenths at the end")
 
--- 11. The options window.
+-- 12. The options window.
 SlashCmdList.COOLDOWNMATE("")
 local window = CooldownMateOptions
 check(window and window.__shown, "/cdm opens the options")
@@ -161,14 +182,16 @@ local rows = {}
 for _, f in ipairs(Frames()) do if rawget(f, "label") and f.__scripts.OnClick then rows[f.label.__text] = f end end
 rows["Lock in place (clicks go through it)"].__scripts.OnClick()
 check(ns.db.locked, "the lock box locks it")
-rows["Icon size: Medium"].__scripts.OnClick()
+rows["Size: Medium"].__scripts.OnClick()
 check(ns.db.size == "large", "the size button goes to the next size")
+rows["Look: icons"].__scripts.OnClick()
+check(ns.db.look == "bars", "the look button switches to bars")
 rows["Grows: to the right"].__scripts.OnClick()
 check(ns.db.grow == "left", "the grow button goes to the next direction")
 rows["Show the minimap button"].__scripts.OnClick()
 check(not ns.db.minimapButton and not CooldownMateMinimapButton.__shown, "the minimap button can be hidden")
 
--- 12. The test log recorded the casts, decisions and the bar.
+-- 13. The test log recorded the casts, decisions and the bar.
 local checks, bars, hidden, ignored = 0, 0, 0, 0
 for _, line in ipairs(CooldownMateDB.log or {}) do
     if line:find(" CHECK Judgement #20271 (cast)", 1, true) then checks = checks + 1 end
@@ -180,5 +203,5 @@ check(checks > 0 and bars > 0 and hidden > 0 and ignored > 0, ("the test log has
 SlashCmdList.COOLDOWNMATE("log")
 check(not ns.LogOn(), "/cdm log turns it off")
 
--- 13. Nothing went wrong along the way.
+-- 14. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")

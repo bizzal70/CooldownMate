@@ -76,7 +76,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 296)
+    window:SetSize(328, 326)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -139,18 +139,22 @@ local function CreateWindow()
         end)
     -- Cycle through the choices.
     CreateRow(window, -166, false,
-        function() return "Icon size: " .. ns.Size().label end,
+        function() return "Look: " .. ns.Look().label:lower() end,
+        nil,
+        function() ns.db.look = ns.NextKey(ns.LOOKS, ns.Look().key) end)
+    CreateRow(window, -196, false,
+        function() return "Size: " .. ns.Size().label end,
         nil,
         function() ns.db.size = ns.NextKey(ns.SIZES, ns.Size().key) end)
-    CreateRow(window, -196, false,
+    CreateRow(window, -226, false,
         function() return "Grows: " .. ns.Grow().label:lower() end,
         nil,
         function() ns.db.grow = ns.NextKey(ns.GROWS, ns.Grow().key) end)
-    CreateRow(window, -226, false,
+    CreateRow(window, -256, false,
         function() return "Show sample cooldowns" end,
         nil,
         function() ns.Test() end)
-    CreateRow(window, -256, false,
+    CreateRow(window, -286, false,
         function() return "Put the bar back in the middle" end,
         nil,
         function()

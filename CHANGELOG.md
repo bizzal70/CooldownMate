@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.1.0-test4
+
+- **New look: bars.** A timer bar for each cooldown, with the spell's name and the time left, emptying as it runs (like Forever Cooldown Bars). Choose it under Look in the options, or type `/cdm bars` (`/cdm icons` goes back).
+
 ## 0.1.0-test3
 
 - **Only real cooldowns.** It now follows the spells you cast and asks the game about each one, instead of watching every action button, which filled the bar with every spell after each global cooldown.

@@ -58,18 +58,38 @@ local icons = {}
 local function Icon(index)
     local icon = icons[index]
     if icon then return icon end
+    -- One row: the spell's picture with its swirl (the whole row in the
+    -- icons look), and in the bars look a timer bar beside it.
     icon = CreateFrame("Button", nil, bar)
-    icon.texture = icon:CreateTexture(nil, "ARTWORK")
+    icon.square = CreateFrame("Frame", nil, icon)
+    icon.texture = icon.square:CreateTexture(nil, "ARTWORK")
     icon.texture:SetAllPoints()
     icon.texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    icon.cooldown = CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate")
+    icon.cooldown = CreateFrame("Cooldown", nil, icon.square, "CooldownFrameTemplate")
     icon.cooldown:SetAllPoints()
     -- The number sits above the swirl.
-    local cover = CreateFrame("Frame", nil, icon)
+    local cover = CreateFrame("Frame", nil, icon.square)
     cover:SetAllPoints()
     cover:SetFrameLevel((icon:GetFrameLevel() or 1) + 5)
     icon.text = cover:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     icon.text:SetPoint("CENTER", 0, 0)
+    -- The timer bar: fills from full to empty as the cooldown runs.
+    icon.timer = CreateFrame("StatusBar", nil, icon)
+    icon.timer:SetPoint("TOPLEFT", icon.square, "TOPRIGHT", 4, 0)
+    icon.timer:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
+    icon.timer:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    icon.timer:SetStatusBarColor(0.50, 0.82, 0.85)
+    icon.timer:SetMinMaxValues(0, 1)
+    local back = icon.timer:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(0, 0, 0, 0.55)
+    icon.label = icon.timer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    icon.label:SetPoint("LEFT", 6, 0)
+    icon.label:SetJustifyH("LEFT")
+    icon.time = icon.timer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    icon.time:SetPoint("RIGHT", -6, 0)
+    icon.label:SetPoint("RIGHT", icon.time, "LEFT", -4, 0)
+    icon.timer:Hide()
     icon:RegisterForDrag("LeftButton")
     icon:SetScript("OnDragStart", DragStart)
     icon:SetScript("OnDragStop", DragStop)
@@ -122,27 +142,34 @@ local function Visible(now)
     return list
 end
 
-local function Layout(count, size)
+-- width, height: one row's size. Bars stack up or down (a sideways grow
+-- reads as downwards for them).
+local function Layout(count, width, height)
     local grow = ns.Grow().key
+    if ns.Look().key == "bars" and (grow == "right" or grow == "left") then grow = "down" end
     for index = 1, count do
         local icon = icons[index]
         icon:ClearAllPoints()
+        local size = (grow == "right" or grow == "left") and width or height
         local step = (index - 1) * (size + GAP)
         if grow == "right" then icon:SetPoint("LEFT", bar, "LEFT", step, 0)
         elseif grow == "left" then icon:SetPoint("RIGHT", bar, "RIGHT", -step, 0)
         elseif grow == "down" then icon:SetPoint("TOP", bar, "TOP", 0, -step)
         else icon:SetPoint("BOTTOM", bar, "BOTTOM", 0, step) end
     end
-    local across = math.max(count, 1) * size + (math.max(count, 1) - 1) * GAP
-    if grow == "right" or grow == "left" then bar:SetSize(math.max(across, size), size)
-    else bar:SetSize(size, math.max(across, size)) end
+    local rows = math.max(count, 1)
+    if grow == "right" or grow == "left" then bar:SetSize(rows * width + (rows - 1) * GAP, height)
+    else bar:SetSize(width, rows * height + (rows - 1) * GAP) end
 end
 
 function ns.Refresh()
     if not ns.db then return end
     local now = GetTime()
     local list = Visible(now)
-    local size = ns.Size().px
+    local sizing = ns.Size()
+    local bars = ns.Look().key == "bars"
+    local size = bars and math.floor(sizing.px * 0.7 + 0.5) or sizing.px
+    local width = bars and (size + 4 + sizing.barWidth) or size
     local count = math.min(#list, ns.db.maxIcons or 10)
     local unlocked = not ns.db.locked
     local anyTest = false
@@ -150,17 +177,30 @@ function ns.Refresh()
         local entry, icon = list[index], Icon(index)
         if entry.test then anyTest = true end
         icon.entry = entry
-        icon:SetSize(size, size)
+        icon:SetSize(width, size)
+        icon.square:ClearAllPoints()
+        icon.square:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+        icon.square:SetSize(size, size)
         icon:EnableMouse(unlocked)
         icon.texture:SetTexture(entry.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
         Mirror(icon, entry)
         local left = entry.left
-        if ns.db.numbers and left then
+        if bars then
+            local total = entry.duration or entry.length
+            icon.timer:SetValue(left and total and total > 0 and math.max(0, math.min(1, left / total)) or 1)
+            icon.label:SetText(entry.name or "")
+            icon.time:SetText(left and ns.FormatSeconds(left) or "")
+            icon.timer:Show()
+            icon.text:Hide()
+            pcall(icon.cooldown.SetHideCountdownNumbers, icon.cooldown, true)
+        elseif ns.db.numbers and left then
+            icon.timer:Hide()
             icon.text:SetText(ns.FormatSeconds(left))
             icon.text:Show()
             pcall(icon.cooldown.SetHideCountdownNumbers, icon.cooldown, true)
         else
             -- Not known here: the game's own numbers on the swirl, if it has them.
+            icon.timer:Hide()
             icon.text:Hide()
             pcall(icon.cooldown.SetHideCountdownNumbers, icon.cooldown, not ns.db.numbers)
         end
@@ -176,7 +216,7 @@ function ns.Refresh()
         placeholder:Show(); hint:Show()
     else
         placeholder:Hide(); hint:Hide()
-        Layout(count, size)
+        Layout(count, width, size)
     end
     bar:EnableMouse(unlocked)
     local wanted = count > 0 or unlocked

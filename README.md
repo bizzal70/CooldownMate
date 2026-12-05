@@ -17,7 +17,8 @@ Type `/cdm` or click the minimap button (a pocket watch):
 - **Lock in place**: stops dragging; with nothing on cooldown the bar hides.
 - **Show only in fights**
 - **Countdown numbers**: on or off.
-- **Icon size**: small, medium or large.
+- **Look**: icons (a row of squares with a countdown) or bars (a timer bar each, with the spell's name and time left).
+- **Size**: small, medium or large.
 - **Grows**: to the right, to the left, downwards or upwards.
 - **Show the minimap button**
 - **Show sample cooldowns**: to see the bar and put it where you like.
@@ -27,6 +28,7 @@ Type `/cdm` or click the minimap button (a pocket watch):
 
 - `/cdm` (or `/cooldownmate`): the options
 - `/cdm lock`, `/cdm unlock`
+- `/cdm bars`, `/cdm icons`: the bars look or the icons look
 - `/cdm test`: sample cooldowns
 - `/cdm reset`: the bar back to the middle
 - `/cdm button`: show or hide the minimap button
