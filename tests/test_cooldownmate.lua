@@ -1,7 +1,8 @@
--- CooldownMate end to end against the fake API: action buttons' swirls are
--- followed, the bar shows what is on cooldown with a countdown, and the
--- options, minimap button and commands work.
+-- CooldownMate end to end against the fake API: spells you cast that go on
+-- a real cooldown show in the bar with a countdown, and nothing else does;
+-- the options, minimap button, commands and test log work.
 local function check(cond, what) if not cond then error("CHECK FAILED: " .. what, 2) end; io.write("pass  ", what, "\n") end
+local function RunAfters() local list = AFTERS; AFTERS = {}; for _, fn in ipairs(list) do fn() end end
 
 -- Our own swirls remember what they were given.
 local baseCreate = CreateFrame
@@ -15,27 +16,39 @@ CreateFrame = function(kind, name, parent, template)
     return f
 end
 
--- Three action buttons, each with a swirl and an icon picture.
-local function Button(index, texture)
-    local button = CreateFrame("CheckButton", "ActionButton" .. index)
-    rawset(button, "action", index)
-    local cooldown = baseCreate("Cooldown", "ActionButton" .. index .. "Cooldown")
-    rawset(button, "cooldown", cooldown)
-    local icon = baseCreate("Texture")
-    rawset(icon, "GetTexture", function() return button.__texture end)
-    rawset(button, "icon", icon)
-    button.__texture = texture
-    return button, cooldown
+-- The spells: name, icon, base cooldown (ms), and their cooldown right now.
+local JUDGEMENT, STRIKE, SEAL, HAMMER, MYSTERY = 20271, 678, 20154, 853, 999
+local SPELLS = {
+    [JUDGEMENT] = { "Judgement", "icon-judgement", 10000 },
+    [STRIKE] = { "Holy Strike", "icon-strike", 0 },          -- Forever's base data may say nothing
+    [SEAL] = { "Seal of Righteousness", "icon-seal", 0 },
+    [HAMMER] = { "Hammer of Justice", "icon-hammer", 60000 },
+    [MYSTERY] = { "Mystery", "icon-mystery", 0 },
+}
+local CD = {}   -- spellID -> { startTime, duration, isOnGCD }
+-- In a fight the game hides cooldown values: here, stand-ins only the
+-- swirl may take (nothing else can read them).
+local HIDE = false
+local function Hidden(v) if HIDE then return { secret = v } end return v end
+issecretvalue = function(v) return type(v) == "table" and v.secret ~= nil end
+C_Spell = {
+    GetSpellName = function(id) return SPELLS[id] and SPELLS[id][1] end,
+    GetSpellTexture = function(id) return SPELLS[id] and SPELLS[id][2] end,
+    GetSpellCooldown = function(id)
+        local c = CD[id] or { startTime = 0, duration = 0, isOnGCD = false }
+        return { startTime = Hidden(c.startTime), duration = Hidden(c.duration), isOnGCD = Hidden(c.isOnGCD), isEnabled = true }
+    end,
+}
+GetSpellBaseCooldown = function(id) return SPELLS[id] and SPELLS[id][3] or 0, 1500 end
+local function Cast(id, duration, gcd)
+    CD[id] = { startTime = NOW, duration = duration, isOnGCD = gcd or false }
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-guid", id)
+    RunAfters()
 end
-local b1, cd1 = Button(1, "icon-judgement")
-local b2, cd2 = Button(2, "icon-strike")
-local b3, cd3 = Button(3, "icon-hammer")
-local b4, cd4 = Button(4, "icon-judgement")   -- the same ability on a second bar
 
 local ns = LoadAddon(ADDON_DIR, "CooldownMate")
 Fire("ADDON_LOADED", "CooldownMate")
 Fire("PLAYER_LOGIN")
-check(ns.watched == 4, "the action buttons are found: " .. tostring(ns.watched))
 local bar = CooldownMateBar
 
 local function Shown()
@@ -54,78 +67,78 @@ end
 -- 1. Unlocked at first, nothing on cooldown: a strip to drag.
 check(bar.__shown and not ns.db.locked, "unlocked and empty, the bar shows a strip to drag")
 
--- 2. A 10 second cooldown on button 1.
-cd1:SetCooldown(NOW, 10)
+-- 2. Judgement, 10 seconds: shown, counting down.
+Cast(JUDGEMENT, 10)
 local icons = Shown()
-check(#icons == 1 and icons[1].entry.texture == "icon-judgement", "an ability on cooldown gets an icon")
+check(#icons == 1 and icons[1].entry.texture == "icon-judgement", "a spell on cooldown gets an icon")
 check(icons[1].text.__text == "10", "with its countdown: " .. tostring(icons[1].text.__text))
-check(icons[1].cooldown.__cd and icons[1].cooldown.__cd[2] == 10, "and the game's swirl values passed on unchanged")
+check(icons[1].cooldown.__cd and icons[1].cooldown.__cd[2] == 10, "and a swirl with the game's values")
+
+-- 3. Only the global cooldown, or none at all: never shown.
+Cast(STRIKE, 1.5, true)
+Cast(SEAL, 1.5)
+Cast(MYSTERY, 0)
+check(#Shown() == 1, "spells with only the global cooldown, or none, are not shown (no bar full of spells)")
+
+-- 4. Holy Strike with a real cooldown (cast from inside a macro: no button needed).
+Cast(STRIKE, 6)
+icons = Shown()
+check(#icons == 2 and icons[1].entry.name == "Holy Strike", "a spell cast from a macro shows too, soonest ready first")
+check(icons[1].__point[1] == "LEFT" and icons[2].__point[4] == ns.Size().px + 4, "laid out to the right")
 Tick(4)
-check(Shown()[1].text.__text == "6", "the number counts down: " .. tostring(Shown()[1].text.__text))
-Tick(4.5)
-check(Shown()[1].text.__text == "1.5", "a decimal under three seconds: " .. tostring(Shown()[1].text.__text))
+check(Shown()[1].text.__text == "2.0" and Shown()[2].text.__text == "6", "the numbers count down: " .. Shown()[1].text.__text .. ", " .. Shown()[2].text.__text)
+Tick(2.1)
+check(#Shown() == 1 and Shown()[1].entry.name == "Judgement", "Holy Strike goes when it's ready")
+Tick(4)
+check(#Shown() == 0, "and Judgement too")
+check(ns.db.learned[JUDGEMENT] == 10 and ns.db.learned[STRIKE] == 6, "their lengths are remembered for fights")
 
--- 3. The global cooldown on another button: not shown.
-cd2:SetCooldown(NOW, 1.5)
-check(#Shown() == 1, "the global cooldown is not shown")
+-- 5. A cooldown that ends early (a reset): gone at the next update.
+Cast(HAMMER, 60)
+check(#Shown() == 1, "Hammer of Justice shows")
+CD[HAMMER] = { startTime = 0, duration = 0 }
+Fire("SPELL_UPDATE_COOLDOWN")
+check(#Shown() == 0, "reset early: gone at once")
 
--- 4. The same ability on a second button: one icon.
-cd4:SetCooldown(NOW - 8.5, 10)
-check(#Shown() == 1, "one ability on two buttons shows once")
-
--- 5. Done: gone.
-Tick(2)
-check(#Shown() == 0, "a finished cooldown goes")
-check(ns.db.learned["icon-judgement"] == 10, "its length is remembered for fights")
-
--- 6. In a fight the values are hidden: shown once past the global cooldown,
--- timed from what was learned before.
-issecretvalue = function(v) return type(v) == "number" end
+-- 6. In a fight with the values hidden: timed from what is known.
+HIDE = true
 IN_COMBAT = true
-cd1:SetCooldown(NOW, 10)
-check(#Shown() == 0, "hidden values: nothing until it outlasts the global cooldown")
-Tick(2.5)
+GetSpellBaseCooldown = function(id) return SPELLS[id] and SPELLS[id][3] or 0, 1500 end
+Cast(STRIKE, 6)
+Cast(HAMMER, 60)
+Cast(MYSTERY, 1.5, true)
 icons = Shown()
-check(#icons == 1 and icons[1].text.__text == "8", "then shown, timed from last time: " .. tostring(icons[1] and icons[1].text.__text))
-cd3:SetCooldown(NOW, 30)
-Tick(3)
-icons = Shown()
-check(#icons == 2 and not icons[2].text.__shown and icons[2].cooldown.__hideNumbers == false,
-    "never seen before: the game's own numbers on the swirl")
--- The game says the swirl is done.
-cd1.__scripts.OnCooldownDone(cd1)
-cd3:Clear()
-check(#Shown() == 0, "the swirl ending (or being cleared) takes it away")
-issecretvalue = function() return false end
+check(#icons == 2, "hidden values: spells with a known cooldown show, an unknown one doesn't: " .. #icons)
+check(icons[1].entry.name == "Holy Strike" and icons[1].text.__text == "6", "Holy Strike timed from last time: " .. tostring(icons[1].text.__text))
+check(math.abs(icons[2].entry.left - 60) < 0.5 and icons[2].entry.length == 60, "Hammer from its base cooldown: " .. tostring(icons[2].entry.left))
+check(icons[1].cooldown.__cd ~= nil, "the swirl still gets the game's values")
+Fire("SPELL_UPDATE_COOLDOWN")
+check(#Shown() == 2, "an update with hidden values keeps them")
+Tick(6.1)
+check(#Shown() == 1, "Holy Strike goes when its time is up")
+Tick(55)
+check(#Shown() == 0, "and Hammer too")
+HIDE = false
 IN_COMBAT = false
 
--- 7. Sorted: soonest ready first.
-cd2:SetCooldown(NOW, 30)
-cd3:SetCooldown(NOW, 8)
-icons = Shown()
-check(#icons == 2 and icons[1].entry.texture == "icon-hammer", "soonest ready first")
-check(icons[1].__point[1] == "LEFT" and icons[2].__point[4] == ns.Size().px + 4, "laid out to the right")
-cd2:Clear(); cd3:Clear()
-
--- 8. Locked and empty: hidden, and clicks go through.
+-- 7. Locked and empty: hidden.
 SlashCmdList.COOLDOWNMATE("lock")
 check(ns.db.locked and not bar.__shown, "locked with nothing on cooldown, the bar hides")
-cd3:SetCooldown(NOW, 8)
-check(bar.__shown, "and shows again when something is on cooldown")
-cd3:Clear()
+Cast(JUDGEMENT, 10)
+check(bar.__shown, "and shows when something is on cooldown")
 
--- 9. Only in fights.
+-- 8. Only in fights.
 ns.db.onlyInFights = true
-cd3:SetCooldown(NOW, 8)
+ns.Refresh()
 check(not bar.__shown, "only in fights: hidden out of a fight")
 IN_COMBAT = true
 ns.Refresh()
 check(bar.__shown, "shown in one")
 IN_COMBAT = false
 ns.db.onlyInFights = false
-cd3:Clear()
+Tick(11)
 
--- 10. Samples and moving.
+-- 9. Samples and moving.
 SlashCmdList.COOLDOWNMATE("test")
 check(#Shown() == 4, "/cdm test shows four sample cooldowns")
 Tick(91)
@@ -136,11 +149,11 @@ check(type(ns.db.point) == "table" and ns.db.point[1] == "CENTER", "dragging sav
 SlashCmdList.COOLDOWNMATE("reset")
 check(ns.db.point == nil and bar.__point[4] == 0 and bar.__point[5] == -180, "/cdm reset puts it back")
 
--- 11. Numbers.
+-- 10. Numbers.
 check(ns.FormatSeconds(125) == "3m" and ns.FormatSeconds(59.2) == "60" and ns.FormatSeconds(2.04) == "2.0",
     "numbers read as minutes, seconds, and tenths at the end")
 
--- 12. The options window.
+-- 11. The options window.
 SlashCmdList.COOLDOWNMATE("")
 local window = CooldownMateOptions
 check(window and window.__shown, "/cdm opens the options")
@@ -155,15 +168,17 @@ check(ns.db.grow == "left", "the grow button goes to the next direction")
 rows["Show the minimap button"].__scripts.OnClick()
 check(not ns.db.minimapButton and not CooldownMateMinimapButton.__shown, "the minimap button can be hidden")
 
--- 13. The test log recorded the calls and the bar.
-local calls, bars, hidden = 0, 0, 0
+-- 12. The test log recorded the casts, decisions and the bar.
+local checks, bars, hidden, ignored = 0, 0, 0, 0
 for _, line in ipairs(CooldownMateDB.log or {}) do
-    if line:find(" CALL ActionButton1 SetCooldown(", 1, true) then calls = calls + 1 end
+    if line:find(" CHECK Judgement #20271 (cast)", 1, true) then checks = checks + 1 end
     if line:find(" BAR ", 1, true) then bars = bars + 1 end
     if line:find("secret", 1, true) then hidden = hidden + 1 end
+    if line:find("no known cooldown", 1, true) then ignored = ignored + 1 end
 end
-check(calls > 0 and bars > 0 and hidden > 0, ("the test log has the calls (%d), the bar (%d) and hidden values (%d)"):format(calls, bars, hidden))
+check(checks > 0 and bars > 0 and hidden > 0 and ignored > 0, ("the test log has casts (%d), the bar (%d), hidden values (%d) and what was left out (%d)"):format(checks, bars, hidden, ignored))
 SlashCmdList.COOLDOWNMATE("log")
 check(not ns.LogOn(), "/cdm log turns it off")
+
 -- 13. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")

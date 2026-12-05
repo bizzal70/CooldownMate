@@ -1,5 +1,11 @@
 # CooldownMate
 
+## 0.1.0-test3
+
+- **Only real cooldowns.** It now follows the spells you cast and asks the game about each one, instead of watching every action button, which filled the bar with every spell after each global cooldown.
+- Spells cast from inside a macro show too.
+- A test log (on in test builds, `/cdm log` to turn off) of every cast, what the game said about its cooldown, and what the bar showed.
+
 ## 0.1.0-test1
 
 First test build.

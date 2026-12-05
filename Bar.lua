@@ -76,8 +76,8 @@ local function Icon(index)
     icon:SetScript("OnEnter", function(self)
         if not self.entry then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        if self.entry.slot and GameTooltip.SetAction then
-            pcall(GameTooltip.SetAction, GameTooltip, self.entry.slot)
+        if self.entry.spellID and GameTooltip.SetSpellByID then
+            pcall(GameTooltip.SetSpellByID, GameTooltip, self.entry.spellID)
         else
             GameTooltip:AddLine(self.entry.test and "A sample cooldown" or "On cooldown")
         end
@@ -105,14 +105,11 @@ local function Visible(now)
     local list = {}
     for key, entry in pairs(ns.running) do
         local left, exact = ns.Remaining(entry, now)
-        if left and left <= 0 and (exact or entry.test) then
-            ns.Done(key)   -- done (its button may not have said so)
-        elseif left and left <= 0 then
-            -- Timed from last time and over, but the game's swirl still
-            -- runs (a longer cooldown this time): its own numbers take over.
-            entry.left = nil
-            list[#list + 1] = entry
-        elseif entry.test or (entry.duration and entry.duration >= ns.MIN_SECONDS) or now - entry.started >= ns.MIN_SECONDS then
+        -- Only real cooldowns are ever added (Core.lua's Check), so each
+        -- shows until its time is up.
+        if left and left <= 0 then
+            ns.Done(key)
+        else
             entry.left = left
             list[#list + 1] = entry
         end

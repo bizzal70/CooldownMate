@@ -1,31 +1,25 @@
 local addonName, ns = ...
 
--- CooldownMate: every ability of yours that is on cooldown, in one bar you
--- can drag anywhere, each with the game's swirl and a countdown.
+-- CooldownMate: the spells you have just used that are now on cooldown, in
+-- one bar you can drag anywhere, each with a swirl and a countdown, gone
+-- when ready.
 --
--- How it knows: in a fight the game may hide how long a cooldown is from
--- addons (a "secret" value: it can be passed on to the game's own widgets,
--- but not read or added up). So nothing here asks the game for cooldown
--- lengths. Instead each action button's own cooldown swirl is watched: when
--- the game starts one (SetCooldown, or the newer duration-object form), the
--- very same values are passed on to a swirl in CooldownMate's bar, which
--- the game then draws and counts down itself. A swirl that is done within
--- two seconds was only the global cooldown every spell shares; anything
--- longer shows. This is RangeShade's flash method, which works in fights.
+-- How it knows: it follows the spells you cast (UNIT_SPELLCAST_SUCCEEDED),
+-- however you cast them: a button, a key, or a spell inside a macro (Holy
+-- Strike inside Ret Rotation has no button of its own). After each cast it
+-- asks the game whether that spell is now on a real cooldown. A spell with
+-- no cooldown, or only the global cooldown every spell shares, never shows.
+-- (0.1.0-test1 watched the action buttons' swirls instead, and filled the
+-- bar with every spell after each global cooldown.)
 --
--- The countdown number: worked out here when the values can be read (out
--- of a fight, and in fights if the game allows); otherwise from how long
--- that ability's cooldown was the last time it could be read; otherwise the
--- game's own countdown numbers on the swirl.
+-- In a fight the game may hide cooldown values from addons ("secret"
+-- values: they can be handed to the game's own widgets, but not read). So:
+--   - readable: shown when its cooldown is 2 seconds or more and the game
+--     doesn't say it is only the global cooldown; the length is remembered;
+--   - hidden: shown when the spell's own base cooldown (game data), or the
+--     length remembered from last time, is 2 seconds or more; the swirl
+--     gets the game's values unchanged, the number is timed from that length.
 
--- The standard action bars, twelve buttons each.
-local BARS = {
-    "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
-    "MultiBarRightButton", "MultiBarLeftButton",
-    "MultiBar5Button", "MultiBar6Button", "MultiBar7Button",
-}
-local BUTTONS_PER_BAR = 12
--- A cooldown shorter than this is the global cooldown, shared by every spell.
 ns.MIN_SECONDS = 2.0
 
 local defaults = {
@@ -37,7 +31,7 @@ local defaults = {
     maxIcons = 10,
     minimapButton = true,
     minimapAngle = 3.6,
-    learned = {},          -- icon -> how long its cooldown lasted, last time it could be read
+    learned = {},          -- spell ID -> how long its cooldown lasted, last time it could be read
 }
 
 ns.SIZES = {
@@ -81,202 +75,143 @@ function ns.InFight()
     return UnitAffectingCombat and UnitAffectingCombat("player") == true or false
 end
 
-local function SlotOf(button)
-    local slot = rawget(button, "action")
-    if slot == nil and button.GetAttribute then
-        local ok, value = pcall(button.GetAttribute, button, "action")
-        if ok then slot = value end
-    end
-    return Plain(slot) and type(slot) == "number" and slot or nil
+local function Pack(...)
+    return { n = select("#", ...), ... }
 end
-ns.SlotOf = SlotOf
 
--- A button's cooldown swirl: by the usual names, or any Cooldown child.
-function ns.CooldownOf(button)
-    local name = button.GetName and button:GetName()
-    local cooldown = rawget(button, "cooldown") or rawget(button, "Cooldown") or (name and _G[name .. "Cooldown"])
-    if cooldown then return cooldown end
-    if button.GetChildren then
-        local ok, children = pcall(function() return { button:GetChildren() } end)
-        for _, child in ipairs(ok and children or {}) do
-            local okType, isCooldown = pcall(child.IsObjectType, child, "Cooldown")
-            if okType and isCooldown then return child end
+---------------------------------------------------------------------------
+-- Asking the game about a spell
+---------------------------------------------------------------------------
+
+-- start, duration, isOnGCD (each may be hidden), or nothing.
+function ns.SpellCooldown(spellID)
+    if C_Spell and C_Spell.GetSpellCooldown then
+        local ok, info = pcall(C_Spell.GetSpellCooldown, spellID)
+        if ok and type(info) == "table" then return info.startTime, info.duration, info.isOnGCD end
+    end
+    if GetSpellCooldown then
+        local ok, start, duration = pcall(GetSpellCooldown, spellID)
+        if ok then return start, duration, nil end
+    end
+end
+
+-- The spell's own cooldown in seconds, from game data (not the current one).
+function ns.BaseCooldown(spellID)
+    for _, fn in ipairs({ GetSpellBaseCooldown or false, C_Spell and C_Spell.GetSpellBaseCooldown or false }) do
+        if fn then
+            local ok, ms = pcall(fn, spellID)
+            if ok and Plain(ms) and type(ms) == "number" and ms > 0 then return ms / 1000 end
         end
     end
 end
 
--- The picture on a button right now.
-local function TextureOf(button)
-    local icon = rawget(button, "icon") or rawget(button, "Icon")
-    local name = button.GetName and button:GetName()
-    icon = icon or (name and _G[name .. "Icon"])
-    if icon and icon.GetTexture then
-        local ok, texture = pcall(icon.GetTexture, icon)
+function ns.SpellTexture(spellID)
+    if C_Spell and C_Spell.GetSpellTexture then
+        local ok, texture = pcall(C_Spell.GetSpellTexture, spellID)
         if ok and texture then return texture end
     end
-    local slot = SlotOf(button)
-    if slot and GetActionTexture then
-        local ok, texture = pcall(GetActionTexture, slot)
-        if ok then return texture end
+end
+
+function ns.SpellName(spellID)
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, name = pcall(C_Spell.GetSpellName, spellID)
+        if ok and name then return name end
     end
+    return "spell " .. tostring(spellID)
 end
 
 ---------------------------------------------------------------------------
 -- What is on cooldown
 --
--- ns.running[key] = {
---   key,        the ability (its icon), so one ability on two buttons shows once
---   button, slot, texture,
---   method,     "SetCooldown" | "SetCooldownFromDurationObject" | "SetCooldownDuration"
---   args,       what the game passed (handed on to our swirl unchanged)
---   started,    GetTime() when it began, on our own clock
+-- ns.running[spellID] = {
+--   key, spellID, name, texture,
+--   started,          GetTime() when we first saw it go on cooldown
 --   start, duration,  the game's values when they can be read, else nil
---   test,       a sample (/cdm test)
+--   length,           how long it lasts when hidden (base or remembered)
+--   method, args,     what the swirl gets, handed on unchanged
+--   test,             a sample (/cdm test)
 -- }
 ---------------------------------------------------------------------------
 ns.running = {}
-ns.seen = { plain = 0, hidden = 0, started = 0, done = 0 }
-local keyOf = {}   -- button -> the key it last showed
+ns.seen = { casts = 0, shown = 0, gcd = 0, hidden = 0 }
 
-local function Forget(button)
-    local key = keyOf[button]
-    keyOf[button] = nil
-    if key and ns.running[key] and ns.running[key].button == button then
-        local entry = ns.running[key]
-        ns.running[key] = nil
-        -- The same ability on another button still running: that one stays.
-        for other, otherKey in pairs(keyOf) do
-            if otherKey == key and other ~= button then
-                ns.running[key] = entry
-                entry.button = other
-                break
-            end
-        end
-    end
-    if ns.Refresh then ns.Refresh() end
-end
-ns.Forget = Forget
-
--- A cooldown that ran out by our own clock: no button holds it any more,
--- so a later swirl ending on one button doesn't hand it to another.
 function ns.Done(key)
+    local entry = ns.running[key]
+    if entry and not entry.test then ns.Log("  -> ready: " .. tostring(entry.name)) end
     ns.running[key] = nil
-    for button, otherKey in pairs(keyOf) do
-        if otherKey == key then keyOf[button] = nil end
+end
+
+-- The swirl's values: a duration object if the game has one, else the
+-- start and duration as the game gave them (readable or not).
+local function SwirlFor(spellID, start, duration)
+    if C_Spell and C_Spell.GetSpellCooldownDuration then
+        local ok, object = pcall(C_Spell.GetSpellCooldownDuration, spellID)
+        if ok and object ~= nil then return "SetCooldownFromDurationObject", Pack(object) end
     end
+    return "SetCooldown", Pack(start, duration)
 end
 
-local function Pack(...)
-    return { n = select("#", ...), ... }
-end
-
--- The game started (or updated) a button's cooldown swirl.
-local function Started(button, method, ...)
-    local args = Pack(...)
-    local start, duration
-    if method == "SetCooldown" and Plain(args[1]) and Plain(args[2]) then
-        start, duration = args[1], args[2]
-        -- Nothing on cooldown (the game sets 0 to clear it).
-        if duration == 0 then ns.Log("  -> zero: forget"); Forget(button); return end
-        -- Only the global cooldown: not shown, and an ability already
-        -- showing from this button keeps showing.
-        if duration < ns.MIN_SECONDS then ns.Log("  -> global cooldown: ignored"); return end
-        ns.seen.plain = ns.seen.plain + 1
+-- Looks at one spell now: adds it, updates it, or lets it go.
+function ns.Check(spellID, why)
+    if type(spellID) ~= "number" or not ns.db then return end
+    local start, duration, onGCD = ns.SpellCooldown(spellID)
+    local entry = ns.running[spellID]
+    ns.Log(("CHECK %s #%d (%s): start %s, duration %s, gcd %s, base %s, learned %s"):format(ns.SpellName(spellID), spellID, why or "?",
+        ns.ShowValue(start), ns.ShowValue(duration), ns.ShowValue(onGCD), ns.ShowValue(ns.BaseCooldown(spellID)), ns.ShowValue(ns.db.learned[spellID])))
+    if Plain(duration) and Plain(start) then
+        local gcd = Plain(onGCD) and onGCD == true
+        if duration < ns.MIN_SECONDS or gcd then
+            if gcd or duration > 0 then ns.seen.gcd = ns.seen.gcd + 1 end
+            -- Ready, or only the global cooldown: not shown.
+            if entry then ns.Done(spellID) end
+            return
+        end
+        if not entry or entry.start ~= start then
+            entry = entry or { key = spellID, spellID = spellID, started = GetTime() }
+            ns.running[spellID] = entry
+            entry.start, entry.duration, entry.length = start, duration, nil
+            entry.method, entry.args = SwirlFor(spellID, start, duration)
+            ns.Log(("  -> on cooldown %.1fs (readable)"):format(duration))
+        end
+        ns.db.learned[spellID] = math.floor(duration * 10 + 0.5) / 10
     else
         ns.seen.hidden = ns.seen.hidden + 1
-    end
-    local texture = TextureOf(button)
-    local key = (Plain(texture) and texture) or button
-    local entry = ns.running[key]
-    if keyOf[button] and keyOf[button] ~= key then Forget(button) end
-    keyOf[button] = key
-    if entry and entry.button ~= button then
-        -- The same ability on another button: one icon is enough.
-        if entry.start and start and entry.start == start then return end
-    end
-    if not entry or (start and entry.start and start ~= entry.start) or (start and not entry.start) then
-        entry = { key = key, started = GetTime() }
-        ns.running[key] = entry
-        ns.seen.started = ns.seen.started + 1
-        ns.Log("  -> new entry " .. tostring(Plain(texture) and texture or "?") .. (start and "" or " (values hidden)"))
-    end
-    entry.button, entry.slot, entry.texture = button, SlotOf(button), texture
-    entry.method, entry.args = method, args
-    entry.start, entry.duration = start, duration
-    -- Remembered for fights, when it may not be readable.
-    if duration and Plain(texture) and ns.db then
-        ns.db.learned[texture] = math.floor(duration * 10 + 0.5) / 10
-    end
-    if ns.Refresh then ns.Refresh() end
-end
-
-local watched = {}
--- Watches one action button's cooldown swirl (the game's own functions run
--- as usual: hooksecurefunc only follows them).
-local function Watch(button)
-    if watched[button] then return end
-    local cooldown = ns.CooldownOf(button)
-    if not cooldown then return end
-    watched[button] = true
-    ns.watched = (ns.watched or 0) + 1
-    for _, method in ipairs({ "SetCooldown", "SetCooldownFromDurationObject", "SetCooldownDuration" }) do
-        if type(cooldown[method]) == "function" then
-            pcall(hooksecurefunc, cooldown, method, function(_, ...)
-                ns.Try("LogCall", ns.LogCall, button, method, ...)
-                ns.Try("Started", Started, button, method, ...)
-            end)
+        -- Already shown: timed from its length. Otherwise only a cast starts one.
+        if entry or why ~= "cast" then return end
+        local base = ns.BaseCooldown(spellID)
+        local length = base or ns.db.learned[spellID]
+        if not (length and length >= ns.MIN_SECONDS) then
+            ns.Log("  -> hidden values, no known cooldown: not shown")
+            return
         end
+        entry = { key = spellID, spellID = spellID, started = GetTime(), length = length }
+        entry.method, entry.args = SwirlFor(spellID, start, duration)
+        ns.running[spellID] = entry
+        ns.Log(("  -> on cooldown about %.1fs (hidden values; from %s)"):format(length, base and "its base cooldown" or "last time"))
     end
-    if type(cooldown.Clear) == "function" then
-        pcall(hooksecurefunc, cooldown, "Clear", function()
-            ns.Try("Log", ns.Log, "CLEAR " .. tostring(button:GetName()))
-            ns.Try("Forget", Forget, button)
-        end)
-    end
-    if cooldown.HookScript then
-        cooldown:HookScript("OnCooldownDone", function()
-            ns.seen.done = ns.seen.done + 1
-            ns.Try("Log", ns.Log, "DONE " .. tostring(button:GetName()))
-            ns.Try("Forget", Forget, button)
-        end)
-    end
+    entry.name = entry.name or ns.SpellName(spellID)
+    entry.texture = entry.texture or ns.SpellTexture(spellID)
+    ns.seen.shown = ns.seen.shown + 1
 end
-ns.Watch = Watch
-
--- Finds action buttons: the standard bars by name, and any other button
--- that holds an action (the controller layout's round buttons, and other
--- bar addons' buttons). Safe to run again.
-local function FindButtons()
-    for _, bar in ipairs(BARS) do
-        for index = 1, BUTTONS_PER_BAR do
-            local button = _G[bar .. index]
-            if button then Watch(button) end
-        end
-    end
-    if EnumerateFrames then
-        local frame = EnumerateFrames()
-        while frame do
-            if not watched[frame] then
-                local ok, isButton = pcall(function()
-                    return (frame:IsObjectType("CheckButton") or frame:IsObjectType("Button")) and SlotOf(frame) ~= nil
-                end)
-                if ok and isButton then Watch(frame) end
-            end
-            frame = EnumerateFrames(frame)
-        end
-    end
-end
-ns.FindButtons = FindButtons
 
 -- How many seconds are left, and whether that is exact (read from the
--- game) or worked out from last time; nil when not known.
+-- game) or worked out from its length; nil when not known.
 function ns.Remaining(entry, now)
     now = now or GetTime()
     if entry.start and entry.duration then
         return entry.start + entry.duration - now, true
     end
-    local learned = ns.db and Plain(entry.texture) and ns.db.learned[entry.texture]
-    if learned then return entry.started + learned - now, false end
+    if entry.length then return entry.started + entry.length - now, false end
+end
+
+-- Every spell on the bar looked at again (the game changed a cooldown:
+-- a reset, a reduction, or one ran out).
+function ns.CheckAll(why)
+    local keys = {}
+    for key, entry in pairs(ns.running) do
+        if not entry.test then keys[#keys + 1] = key end
+    end
+    for _, key in ipairs(keys) do ns.Check(key, why) end
 end
 
 -- Sample cooldowns, to see the bar and put it where you like.
@@ -291,7 +226,7 @@ function ns.Test()
     for index, sample in ipairs(SAMPLES) do
         local key = "sample" .. index
         ns.running[key] = {
-            key = key, test = true, texture = sample[1], started = now,
+            key = key, test = true, texture = sample[1], started = now, name = "Sample",
             method = "SetCooldown", args = Pack(now, sample[2]), start = now, duration = sample[2],
         }
     end
@@ -305,6 +240,7 @@ SLASH_COOLDOWNMATE1 = "/cooldownmate"
 SLASH_COOLDOWNMATE2 = "/cdm"
 SlashCmdList.COOLDOWNMATE = function(msg)
     local command = (msg or ""):lower():match("^%s*(%S*)") or ""
+    local rest = (msg or ""):match("^%s*%S+%s*(.-)%s*$")
     if command == "" then
         ns.ToggleOptions()
     elseif command == "lock" or command == "unlock" then
@@ -323,22 +259,15 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.UpdateMinimapButton()
         ns.Print("Minimap button " .. (ns.db.minimapButton and "shown." or "hidden. /cdm opens the options."))
         ns.RefreshOptions()
-    elseif command == "find" then
-        FindButtons()
-        ns.Print(("Watching %d action buttons."):format(ns.watched or 0))
     elseif command == "errors" then
-        ns.ErrorCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
+        ns.ErrorCommand(rest)
     elseif command == "log" then
-        ns.LogCommand((msg or ""):match("^%s*%S+%s*(.-)%s*$"))
+        ns.LogCommand(rest)
     elseif command == "debug" then
-        local count, readable, learnedOnly, unknown = 0, 0, 0, 0
-        for _, entry in pairs(ns.running) do
-            count = count + 1
-            local left, exact = ns.Remaining(entry)
-            if left and exact then readable = readable + 1 elseif left then learnedOnly = learnedOnly + 1 else unknown = unknown + 1 end
-        end
-        ns.Print(("Watching %d buttons. Now on cooldown: %d (%d read from the game, %d timed from last time, %d counted by the game's swirl). Since login: %d started, %d done; values readable %d times, hidden %d times.")
-            :format(ns.watched or 0, count, readable, learnedOnly, unknown, ns.seen.started, ns.seen.done, ns.seen.plain, ns.seen.hidden))
+        local count = 0
+        for _ in pairs(ns.running) do count = count + 1 end
+        ns.Print(("On cooldown now: %d. Since login: %d casts, %d shown, %d only the global cooldown, %d times the values were hidden.")
+            :format(count, ns.seen.casts, ns.seen.shown, ns.seen.gcd, ns.seen.hidden))
     else
         ns.Print("/cdm - the options")
         ns.Print("/cdm lock or unlock - keep the bar where it is, or drag it")
@@ -358,31 +287,47 @@ end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function(self, event, loaded)
+frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" then
-        if loaded ~= addonName then return end
+        if arg1 ~= addonName then return end
         CooldownMateDB = CooldownMateDB or {}
         for key, value in pairs(defaults) do
             if CooldownMateDB[key] == nil then
                 CooldownMateDB[key] = type(value) == "table" and {} or value
             end
         end
+        -- 0.1.0-test1 and test2 remembered lengths by icon, not by spell.
+        if not CooldownMateDB.bySpell then
+            CooldownMateDB.learned, CooldownMateDB.bySpell = {}, true
+        end
         ns.db = CooldownMateDB
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
-        ns.Try("FindButtons", FindButtons)
         if ns.LogOn() then
-            ns.Log(("LOGIN CooldownMate %s, watching %d buttons"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")), ns.watched or 0))
+            ns.Log(("LOGIN CooldownMate %s"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"))))
             ns.Print("Recording a test log. /reload to save it; /cdm log turns it off.")
         end
         if ns.PlaceBar then ns.Try("PlaceBar", ns.PlaceBar) end
-        -- Some layouts (the controller's) build their buttons a little later.
-        C_Timer.After(2, function() ns.Try("FindButtons", FindButtons); ns.Log("FIND watching " .. (ns.watched or 0)) end)
-        C_Timer.After(10, function() ns.Try("FindButtons", FindButtons); ns.Log("FIND watching " .. (ns.watched or 0)) end)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        -- arg1 unit, arg2 cast GUID, arg3 spell ID
+        if arg1 ~= "player" then return end
+        if not Plain(arg3) then ns.Log("CAST with a hidden spell ID: can't tell which spell"); return end
+        ns.seen.casts = ns.seen.casts + 1
+        ns.Try("Check", ns.Check, arg3, "cast")
+        -- The cooldown may start a moment after the cast is done.
+        C_Timer.After(0.2, function() ns.Try("Check", ns.Check, arg3, "cast") end)
+        if ns.Refresh then ns.Refresh() end
+    elseif event == "SPELL_UPDATE_COOLDOWN" then
+        ns.Try("CheckAll", ns.CheckAll, "update")
+        if ns.Refresh then ns.Refresh() end
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         ns.Log(event == "PLAYER_REGEN_DISABLED" and "FIGHT STARTS" or "FIGHT ENDS")
         if ns.Refresh then ns.Refresh() end
     end
 end)
-pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
-pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_ENABLED")
+for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "SPELL_UPDATE_COOLDOWN" }) do
+    pcall(frame.RegisterEvent, frame, event)
+end
+if not pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_SUCCEEDED", "player") then
+    pcall(frame.RegisterEvent, frame, "UNIT_SPELLCAST_SUCCEEDED")
+end
