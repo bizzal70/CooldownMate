@@ -4,7 +4,7 @@ local addonName, ns = ...
 -- then (readable or hidden, the global cooldown or not, its base cooldown),
 -- what CooldownMate decided, and what the bar shows. Kept in CooldownMateDB.log
 -- (the last MAX lines), read from the saved data after a /reload.
--- /cdm log turns it on or off (on in test builds); /cdm log clear empties it.
+-- /cmate log turns it on or off (on in test builds); /cmate log clear empties it.
 -- Every look is wrapped in pcall, and a hidden ("secret") value is never
 -- compared or added up, only described.
 

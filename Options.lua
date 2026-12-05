@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- A small options window, drawn from plain colours so it needs no texture
--- files. Most of it can also be set with /cdm.
+-- files. Most of it can also be set with /cmate.
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.50, 0.82, 0.85
 

@@ -34,7 +34,7 @@ placeholder:SetAllPoints()
 placeholder:SetColorTexture(0.05, 0.05, 0.06, 0.6)
 local hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 hint:SetPoint("CENTER")
-hint:SetText("CooldownMate: drag to move, lock it with /cdm")
+hint:SetText("CooldownMate: drag to move, lock it with /cmate")
 
 function ns.PlaceBar()
     bar:ClearAllPoints()

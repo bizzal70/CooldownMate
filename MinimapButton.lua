@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- A button on the minimap's rim: click it for the options, drag it around
--- the rim to move it. Hidden with /cdm button or in the options.
+-- the rim to move it. Hidden with /cmate button or in the options.
 
 local button = CreateFrame("Button", addonName .. "MinimapButton", Minimap)
 button:SetSize(31, 31)

@@ -12,7 +12,7 @@ Every ability of yours that is on cooldown, in one bar you can drag anywhere. Ea
 
 ## Options
 
-Type `/cdm` or click the minimap button (a pocket watch):
+Type `/cmate` or click the minimap button (a pocket watch):
 
 - **Lock in place**: stops dragging; with nothing on cooldown the bar hides.
 - **Show only in fights**
@@ -26,14 +26,14 @@ Type `/cdm` or click the minimap button (a pocket watch):
 
 ## Commands
 
-- `/cdm` (or `/cooldownmate`): the options
-- `/cdm lock`, `/cdm unlock`
-- `/cdm bars`, `/cdm icons`: the bars look or the icons look
-- `/cdm test`: sample cooldowns
-- `/cdm reset`: the bar back to the middle
-- `/cdm button`: show or hide the minimap button
-- `/cdm debug`: what CooldownMate can see, for a bug report
-- `/cdm errors`: any errors it noted
+- `/cmate` (or `/cooldownmate`): the options
+- `/cmate lock`, `/cmate unlock`
+- `/cmate bars`, `/cmate icons`: the bars look or the icons look
+- `/cmate test`: sample cooldowns
+- `/cmate reset`: the bar back to the middle
+- `/cmate button`: show or hide the minimap button
+- `/cmate debug`: what CooldownMate can see, for a bug report
+- `/cmate errors`: any errors it noted
 
 ## Limits
 

@@ -141,7 +141,7 @@ Tick(11)
 -- 9. The bars look: a timer bar each, with the spell's name and time left,
 -- stacked downwards.
 SlashCmdList.COOLDOWNMATE("bars")
-check(ns.Look().key == "bars", "/cdm bars switches to the bars look")
+check(ns.Look().key == "bars", "/cmate bars switches to the bars look")
 Cast(JUDGEMENT, 10)
 Cast(HAMMER, 60)
 icons = Shown()
@@ -155,20 +155,20 @@ Tick(5)
 check(math.abs(filled - 0.5) < 0.01, "the bar empties as time runs: " .. tostring(filled))
 SlashCmdList.COOLDOWNMATE("icons")
 icons = Shown()
-check(not icons[1].timer.__shown and icons[1].text.__shown, "/cdm icons goes back to the icons")
+check(not icons[1].timer.__shown and icons[1].text.__shown, "/cmate icons goes back to the icons")
 Tick(60)
 check(#Shown() == 0, "both run out")
 
 -- 10. Samples and moving.
 SlashCmdList.COOLDOWNMATE("test")
-check(#Shown() == 4, "/cdm test shows four sample cooldowns")
+check(#Shown() == 4, "/cmate test shows four sample cooldowns")
 Tick(91)
 check(#Shown() == 0, "and they run out")
 SlashCmdList.COOLDOWNMATE("unlock")
 bar.__scripts.OnDragStop(bar)
 check(type(ns.db.point) == "table" and ns.db.point[1] == "CENTER", "dragging saves where the bar is")
 SlashCmdList.COOLDOWNMATE("reset")
-check(ns.db.point == nil and bar.__point[4] == 0 and bar.__point[5] == -180, "/cdm reset puts it back")
+check(ns.db.point == nil and bar.__point[4] == 0 and bar.__point[5] == -180, "/cmate reset puts it back")
 
 -- 11. Numbers.
 check(ns.FormatSeconds(125) == "3m" and ns.FormatSeconds(59.2) == "60" and ns.FormatSeconds(2.04) == "2.0",
@@ -177,7 +177,7 @@ check(ns.FormatSeconds(125) == "3m" and ns.FormatSeconds(59.2) == "60" and ns.Fo
 -- 12. The options window.
 SlashCmdList.COOLDOWNMATE("")
 local window = CooldownMateOptions
-check(window and window.__shown, "/cdm opens the options")
+check(window and window.__shown, "/cmate opens the options")
 local rows = {}
 for _, f in ipairs(Frames()) do if rawget(f, "label") and f.__scripts.OnClick then rows[f.label.__text] = f end end
 rows["Lock in place (clicks go through it)"].__scripts.OnClick()
@@ -201,7 +201,7 @@ for _, line in ipairs(CooldownMateDB.log or {}) do
 end
 check(checks > 0 and bars > 0 and hidden > 0 and ignored > 0, ("the test log has casts (%d), the bar (%d), hidden values (%d) and what was left out (%d)"):format(checks, bars, hidden, ignored))
 SlashCmdList.COOLDOWNMATE("log")
-check(not ns.LogOn(), "/cdm log turns it off")
+check(not ns.LogOn(), "/cmate log turns it off")
 
 -- 14. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")

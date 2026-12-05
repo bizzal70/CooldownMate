@@ -136,7 +136,7 @@ end
 --   start, duration,  the game's values when they can be read, else nil
 --   length,           how long it lasts when hidden (base or remembered)
 --   method, args,     what the swirl gets, handed on unchanged
---   test,             a sample (/cdm test)
+--   test,             a sample (/cmate test)
 -- }
 ---------------------------------------------------------------------------
 ns.running = {}
@@ -244,7 +244,7 @@ end
 -- Commands
 ---------------------------------------------------------------------------
 SLASH_COOLDOWNMATE1 = "/cooldownmate"
-SLASH_COOLDOWNMATE2 = "/cdm"
+SLASH_COOLDOWNMATE2 = "/cmate"
 SlashCmdList.COOLDOWNMATE = function(msg)
     local command = (msg or ""):lower():match("^%s*(%S*)") or ""
     local rest = (msg or ""):match("^%s*%S+%s*(.-)%s*$")
@@ -268,7 +268,7 @@ SlashCmdList.COOLDOWNMATE = function(msg)
     elseif command == "button" then
         ns.db.minimapButton = not ns.db.minimapButton
         ns.UpdateMinimapButton()
-        ns.Print("Minimap button " .. (ns.db.minimapButton and "shown." or "hidden. /cdm opens the options."))
+        ns.Print("Minimap button " .. (ns.db.minimapButton and "shown." or "hidden. /cmate opens the options."))
         ns.RefreshOptions()
     elseif command == "errors" then
         ns.ErrorCommand(rest)
@@ -280,14 +280,14 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.Print(("On cooldown now: %d. Since login: %d casts, %d shown, %d only the global cooldown, %d times the values were hidden.")
             :format(count, ns.seen.casts, ns.seen.shown, ns.seen.gcd, ns.seen.hidden))
     else
-        ns.Print("/cdm - the options")
-        ns.Print("/cdm lock or unlock - keep the bar where it is, or drag it")
-        ns.Print("/cdm bars or icons - a timer bar for each cooldown, or a row of icons")
-        ns.Print("/cdm test - sample cooldowns, to see the bar and place it")
-        ns.Print("/cdm reset - the bar back to the middle of the screen")
-        ns.Print("/cdm button - show or hide the minimap button")
-        ns.Print("/cdm debug - what CooldownMate can see, for a bug report")
-        ns.Print("/cdm errors - any errors CooldownMate noted")
+        ns.Print("/cmate - the options")
+        ns.Print("/cmate lock or unlock - keep the bar where it is, or drag it")
+        ns.Print("/cmate bars or icons - a timer bar for each cooldown, or a row of icons")
+        ns.Print("/cmate test - sample cooldowns, to see the bar and place it")
+        ns.Print("/cmate reset - the bar back to the middle of the screen")
+        ns.Print("/cmate button - show or hide the minimap button")
+        ns.Print("/cmate debug - what CooldownMate can see, for a bug report")
+        ns.Print("/cmate errors - any errors CooldownMate noted")
     end
 end
 
@@ -317,7 +317,7 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
     elseif event == "PLAYER_LOGIN" then
         if ns.LogOn() then
             ns.Log(("LOGIN CooldownMate %s"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"))))
-            ns.Print("Recording a test log. /reload to save it; /cdm log turns it off.")
+            ns.Print("Recording a test log. /reload to save it; /cmate log turns it off.")
         end
         if ns.PlaceBar then ns.Try("PlaceBar", ns.PlaceBar) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
