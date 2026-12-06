@@ -7,7 +7,7 @@ A draggable bar of the player's abilities on cooldown, each with the game's swir
 - **No local `.git` in Projects.** GitHub holds the history; work in a scratch clone.
 - **Layout:** the addon's files sit at the top (`CooldownMate.toc`, `Core.lua`, `Bar.lua`, `Options.lua`, `MinimapButton.lua`, plus the shared `ErrorLog.lua`, `PadClose.lua`, `DPad.lua`). `tests/`, `tools/`, `.github/` are left out of the zip by `.pkgmeta`.
 - **Tests:** `python tests/run.py` (Lua 5.1 via `lupa`, fake API in `tests/wow_stub.lua`, a copy of RangeShade's). It also fails on single-backslash texture paths.
-- **Releases:** a `v*` tag runs the BigWigs packager. No CurseForge project yet: add `## X-Curse-Project-ID` to the TOC once there is one.
+- **Releases:** a `v*` tag runs the BigWigs packager. CurseForge project 1854791 (created 2026-12-05; MIT, Combat + Action Bars + HUDs).
 
 ## How it works
 

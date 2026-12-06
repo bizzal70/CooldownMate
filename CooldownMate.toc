@@ -6,6 +6,7 @@
 ## SavedVariables: CooldownMateDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 ## AddonCompartmentFunc: CooldownMate_OnAddonCompartmentClick
+## X-Curse-Project-ID: 1854791
 
 ErrorLog.lua
 Log.lua
