@@ -1,5 +1,10 @@
 # CooldownMate
 
+## 0.1.2
+
+- **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
+- **The shared controller fixes the other addons got on 4 Dec:** the game's yellow pointer is put away if it stays on screen after a window closes.
+
 ## 0.1.1
 
 - **Lighter in fights:** the bar no longer re-sizes and re-places every icon ten times a second (only when what it shows changes), and the test log's lines are only written when the log is on. Errors from other addons cost less.
