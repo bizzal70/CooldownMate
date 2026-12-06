@@ -121,8 +121,18 @@ local function Mirror(icon, entry)
 end
 
 -- Which entries show: past the global cooldown, and not finished.
+-- Soonest ready first; for equal times, the one that started first.
+local function Sooner(a, b)
+    local x, y = a.left or math.huge, b.left or math.huge
+    if x ~= y then return x < y end
+    return a.started < b.started
+end
+
+-- Reused ten times a second rather than made afresh.
+local visible = {}
 local function Visible(now)
-    local list = {}
+    local list = visible
+    for index = #list, 1, -1 do list[index] = nil end
     for key, entry in pairs(ns.running) do
         local left, exact = ns.Remaining(entry, now)
         -- Only real cooldowns are ever added (Core.lua's Check), so each
@@ -134,11 +144,7 @@ local function Visible(now)
             list[#list + 1] = entry
         end
     end
-    table.sort(list, function(a, b)
-        local x, y = a.left or math.huge, b.left or math.huge
-        if x ~= y then return x < y end
-        return a.started < b.started
-    end)
+    table.sort(list, Sooner)
     return list
 end
 
@@ -162,6 +168,10 @@ local function Layout(count, width, height)
     else bar:SetSize(width, rows * height + (rows - 1) * GAP) end
 end
 
+local lastShape   -- the sizes and count last laid out
+-- Lay out again on the next refresh.
+function ns.Relayout() lastShape = nil end
+
 function ns.Refresh()
     if not ns.db then return end
     local now = GetTime()
@@ -173,16 +183,28 @@ function ns.Refresh()
     local count = math.min(#list, ns.db.maxIcons or 10)
     local unlocked = not ns.db.locked
     local anyTest = false
+    -- Sizes and places only change with the settings or the number shown:
+    -- set them only then, not ten times a second.
+    local shape = table.concat({ count, width, size, tostring(unlocked), ns.Grow().key, ns.Look().key }, ":")
+    local reshape = shape ~= lastShape
+    lastShape = shape
     for index = 1, count do
         local entry, icon = list[index], Icon(index)
         if entry.test then anyTest = true end
         icon.entry = entry
-        icon:SetSize(width, size)
-        icon.square:ClearAllPoints()
-        icon.square:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
-        icon.square:SetSize(size, size)
-        icon:EnableMouse(unlocked)
-        icon.texture:SetTexture(entry.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+        if reshape or icon.shape ~= shape then
+            icon.shape = shape
+            icon:SetSize(width, size)
+            icon.square:ClearAllPoints()
+            icon.square:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+            icon.square:SetSize(size, size)
+            icon:EnableMouse(unlocked)
+        end
+        local texture = entry.texture or "Interface\\Icons\\INV_Misc_QuestionMark"
+        if icon.shownTexture ~= texture then
+            icon.shownTexture = texture
+            icon.texture:SetTexture(texture)
+        end
         Mirror(icon, entry)
         local left = entry.left
         if bars then
@@ -216,7 +238,7 @@ function ns.Refresh()
         placeholder:Show(); hint:Show()
     else
         placeholder:Hide(); hint:Hide()
-        Layout(count, width, size)
+        if reshape then Layout(count, width, size) end
     end
     bar:EnableMouse(unlocked)
     local wanted = count > 0 or unlocked

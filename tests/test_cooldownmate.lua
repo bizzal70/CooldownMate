@@ -73,6 +73,14 @@ check(bar.__shown and not ns.db.locked, "unlocked and empty, the bar shows a str
 Cast(JUDGEMENT, 10)
 local icons = Shown()
 check(#icons == 1 and icons[1].entry.texture == "icon-judgement", "a spell on cooldown gets an icon")
+do
+    local icon, sized = icons[1], 0
+    local SetSize = icon.SetSize
+    rawset(icon, "SetSize", function(self, ...) sized = sized + 1; return SetSize(self, ...) end)
+    Tick(0.1); Tick(0.1)
+    check(sized == 0, "counting down ten times a second doesn't size and place the icons again")
+    rawset(icon, "SetSize", nil)
+end
 check(icons[1].text.__text == "10", "with its countdown: " .. tostring(icons[1].text.__text))
 check(icons[1].cooldown.__cd and icons[1].cooldown.__cd[2] == 10, "and a swirl with the game's values")
 

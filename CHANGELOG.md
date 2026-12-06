@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.1.1
+
+- **Lighter in fights:** the bar no longer re-sizes and re-places every icon ten times a second (only when what it shows changes), and the test log's lines are only written when the log is on. Errors from other addons cost less.
+
 ## 0.1.0
 
 First release.

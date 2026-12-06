@@ -163,8 +163,12 @@ function ns.Check(spellID, why)
     if type(spellID) ~= "number" or not ns.db then return end
     local start, duration, onGCD = ns.SpellCooldown(spellID)
     local entry = ns.running[spellID]
-    ns.Log(("CHECK %s #%d (%s): start %s, duration %s, gcd %s, base %s, learned %s"):format(ns.SpellName(spellID), spellID, why or "?",
-        ns.ShowValue(start), ns.ShowValue(duration), ns.ShowValue(onGCD), ns.ShowValue(ns.BaseCooldown(spellID)), ns.ShowValue(ns.db.learned[spellID])))
+    -- Built only with logging on: this runs for every spell several times
+    -- per global cooldown in a fight.
+    if ns.LogOn() then
+        ns.Log(("CHECK %s #%d (%s): start %s, duration %s, gcd %s, base %s, learned %s"):format(ns.SpellName(spellID), spellID, why or "?",
+            ns.ShowValue(start), ns.ShowValue(duration), ns.ShowValue(onGCD), ns.ShowValue(ns.BaseCooldown(spellID)), ns.ShowValue(ns.db.learned[spellID])))
+    end
     if Plain(duration) and Plain(start) then
         local gcd = Plain(onGCD) and onGCD == true
         if duration < ns.MIN_SECONDS or gcd then
