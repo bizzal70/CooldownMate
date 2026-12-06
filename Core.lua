@@ -173,8 +173,14 @@ function ns.Check(spellID, why)
         local gcd = Plain(onGCD) and onGCD == true
         if duration < ns.MIN_SECONDS or gcd then
             if gcd or duration > 0 then ns.seen.gcd = ns.seen.gcd + 1 end
-            -- Ready, or only the global cooldown: not shown.
-            if entry then ns.Done(spellID) end
+            -- Ready, or only the global cooldown: not shown. But while the
+            -- global cooldown runs (pulling the next enemy with another
+            -- spell), the game says "global cooldown" for a spell still on
+            -- its own cooldown too: one shown stays until its time is up.
+            if entry then
+                local left = ns.Remaining(entry)
+                if not gcd or not left or left <= 0.5 then ns.Done(spellID) end
+            end
             return
         end
         if not entry or entry.start ~= start then
@@ -187,6 +193,14 @@ function ns.Check(spellID, why)
         ns.db.learned[spellID] = math.floor(duration * 10 + 0.5) / 10
     else
         ns.seen.hidden = ns.seen.hidden + 1
+        -- A cast that went off means the spell was ready: one still shown
+        -- from before (timed a little long) starts again from now. The
+        -- second look at the same cast, a moment later, leaves it be.
+        if entry and why == "cast" and not entry.test and GetTime() - (entry.started or 0) > 1 then
+            ns.Log("  -> cast again: starts over")
+            ns.running[spellID] = nil
+            entry = nil
+        end
         -- Already shown: timed from its length. Otherwise only a cast starts one.
         if entry or why ~= "cast" then return end
         local base = ns.BaseCooldown(spellID)

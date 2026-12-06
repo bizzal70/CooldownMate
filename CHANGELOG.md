@@ -1,5 +1,10 @@
 # CooldownMate
 
+## 0.1.4
+
+- **Cooldowns stay on the bar from one enemy to the next.** Pulling the next enemy with another spell (its global cooldown) no longer takes a cooldown off the bar while it is still running.
+- **Cast again in a fight, it counts from the new cast.** Before, a spell cast again while its old icon still showed kept the old countdown, and then went away while it was really on cooldown.
+
 ## 0.1.3
 
 - **A fresh install starts locked,** so there's no empty drag strip on screen until you want to move the bar. Unlock it in the options or with `/cmate unlock`. If you already unlocked or locked it, your choice stays.

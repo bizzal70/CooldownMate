@@ -134,6 +134,32 @@ check(#Shown() == 0, "and Hammer too")
 HIDE = false
 IN_COMBAT = false
 
+-- 6b. Between pulls: the next spell's global cooldown doesn't take away a
+-- cooldown that's still running.
+Cast(JUDGEMENT, 10)
+Tick(2)
+CD[JUDGEMENT] = { startTime = NOW, duration = 1.5, isOnGCD = true }
+Fire("SPELL_UPDATE_COOLDOWN")
+check(#Shown() == 1 and Shown()[1].entry.name == "Judgement", "the global cooldown of the next pull keeps Judgement on the bar")
+CD[JUDGEMENT] = { startTime = 0, duration = 0, isOnGCD = false }
+Fire("SPELL_UPDATE_COOLDOWN")
+check(#Shown() == 0, "and it still goes when the game says it's ready")
+
+-- 6c. In a fight, cast again on the next enemy: it starts over.
+HIDE = true
+IN_COMBAT = true
+Cast(STRIKE, 6)
+Tick(5.2)
+Cast(STRIKE, 6)
+Tick(0.2)
+ns.Check(STRIKE, "cast")
+Tick(1.8)
+check(#Shown() == 1 and math.abs(Shown()[1].entry.left - 4) < 0.3, "cast again in a fight, it counts from the new cast (a second look a moment later changes nothing): " .. tostring(Shown()[1] and Shown()[1].entry.left))
+Tick(4.1)
+check(#Shown() == 0, "and goes when its time is up")
+HIDE = false
+IN_COMBAT = false
+
 -- 7. Locked and empty: hidden.
 SlashCmdList.COOLDOWNMATE("lock")
 check(ns.db.locked and not bar.__shown, "locked with nothing on cooldown, the bar hides")
