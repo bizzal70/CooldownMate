@@ -23,7 +23,7 @@ local addonName, ns = ...
 ns.MIN_SECONDS = 2.0
 
 local defaults = {
-    locked = false,        -- dragging on (until locked in the options)
+    locked = true,         -- kept in place; /cmate unlock or the options to drag it
     look = "icons",        -- "icons" (a row of squares) or "bars" (a timer bar each), see ns.LOOKS
     size = "medium",       -- icon size, see ns.SIZES
     grow = "right",        -- which way the bar grows, see ns.GROWS

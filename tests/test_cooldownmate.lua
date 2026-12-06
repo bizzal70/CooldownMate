@@ -66,7 +66,10 @@ local function Tick(seconds)
     ns.Refresh()
 end
 
--- 1. Unlocked at first, nothing on cooldown: a strip to drag.
+-- 1. Locked at first (a fresh install shows no drag strip); unlocked and
+-- with nothing on cooldown, a strip to drag.
+check(ns.db.locked and not bar.__shown, "a fresh install starts locked, with nothing showing")
+SlashCmdList.COOLDOWNMATE("unlock")
 check(bar.__shown and not ns.db.locked, "unlocked and empty, the bar shows a strip to drag")
 
 -- 2. Judgement, 10 seconds: shown, counting down.

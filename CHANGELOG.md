@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.1.3
+
+- **A fresh install starts locked,** so there's no empty drag strip on screen until you want to move the bar. Unlock it in the options or with `/cmate unlock`. If you already unlocked or locked it, your choice stays.
+
 ## 0.1.2
 
 - **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
