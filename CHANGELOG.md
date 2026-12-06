@@ -1,5 +1,14 @@
 # CooldownMate
 
+## 0.1.0
+
+First release.
+- **Only real cooldowns**, in a bar you can drag anywhere: use an ability with a cooldown (Judgement, Charge, Frost Nova...) and it appears, counting down, and goes when it is ready. Spells without a cooldown, and the short wait every spell shares, never show.
+- **Works with macros**: it follows the spells you cast, so a spell inside a macro shows too.
+- **Works in fights**, where the game hides cooldown lengths from addons: it times them from the spell's own cooldown.
+- **Two looks**: icons with a swirl and a countdown, or timer bars with the spell's name and time left.
+- Lock in place, show only in fights, countdown numbers, size, which way it grows, sample cooldowns (on and off), minimap button. Type /cmate.
+
 ## 0.1.0-test6
 
 - **Sample cooldowns switch on and off.** The options button (and `/cmate test`) shows them, and a second click hides them at once instead of waiting for them to run out.

@@ -4,14 +4,14 @@ local addonName, ns = ...
 -- then (readable or hidden, the global cooldown or not, its base cooldown),
 -- what CooldownMate decided, and what the bar shows. Kept in CooldownMateDB.log
 -- (the last MAX lines), read from the saved data after a /reload.
--- /cmate log turns it on or off (on in test builds); /cmate log clear empties it.
+-- Off unless /cmate log turns it on (for a bug report); /cmate log clear empties it.
 -- Every look is wrapped in pcall, and a hidden ("secret") value is never
 -- compared or added up, only described.
 
 local MAX = 3000
 local start = GetTime and GetTime() or 0
 
-function ns.LogOn() return ns.db and ns.db.logging ~= false end
+function ns.LogOn() return ns.db and ns.db.logging == true end
 
 -- A value as text: "secret" when the game hides it from addons.
 local function Show(value)

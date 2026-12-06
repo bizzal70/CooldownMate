@@ -329,12 +329,16 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
         if not CooldownMateDB.bySpell then
             CooldownMateDB.learned, CooldownMateDB.bySpell = {}, true
         end
+        -- 0.1.0: the test log is off unless asked for; a test build's is let go.
+        if not CooldownMateDB.release then
+            CooldownMateDB.release, CooldownMateDB.logging, CooldownMateDB.log = true, nil, nil
+        end
         ns.db = CooldownMateDB
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         if ns.LogOn() then
             ns.Log(("LOGIN CooldownMate %s"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"))))
-            ns.Print("Recording a test log. /reload to save it; /cmate log turns it off.")
+            ns.Print("Recording a log for a bug report. /reload to save it; /cmate log turns it off.")
         end
         if ns.PlaceBar then ns.Try("PlaceBar", ns.PlaceBar) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then

@@ -48,6 +48,8 @@ end
 
 local ns = LoadAddon(ADDON_DIR, "CooldownMate")
 Fire("ADDON_LOADED", "CooldownMate")
+check(not ns.LogOn(), "the log is off to begin with")
+ns.db.logging = true
 Fire("PLAYER_LOGIN")
 local bar = CooldownMateBar
 

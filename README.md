@@ -34,6 +34,7 @@ Type `/cmate` or click the minimap button (a pocket watch):
 - `/cmate button`: show or hide the minimap button
 - `/cmate debug`: what CooldownMate can see, for a bug report
 - `/cmate errors`: any errors it noted
+- `/cmate log`: record a log of what it saw, for a bug report (off unless turned on)
 
 ## Limits
 
