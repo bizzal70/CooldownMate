@@ -250,5 +250,49 @@ check(checks > 0 and bars > 0 and hidden > 0 and ignored > 0, ("the test log has
 SlashCmdList.COOLDOWNMATE("log")
 check(not ns.LogOn(), "/cmate log turns it off")
 
+-- 13b. Missing buffs above the bar (0.2.0, from MacroKit).
+do
+    local KNOWN = { ["Blessing of Might"] = 19740, ["Devotion Aura"] = 465, ["Find Minerals"] = 2580 }
+    local AURAS = {}
+    UnitClass = function() return "Paladin", "PALADIN", 2 end
+    C_Spell.GetSpellInfo = function(name) local id = KNOWN[name]; return id and { spellID = id, name = name } or nil end
+    C_Spell.GetSpellTexture = function() return 135906 end
+    IsPlayerSpell = function(id) return id ~= nil end
+    C_UnitAuras = { GetAuraDataBySpellName = function(_, name) return AURAS[name] end }
+    local tracking = false
+    C_Minimap = { GetNumTrackingTypes = function() return 1 end,
+        GetTrackingInfo = function() return { name = "Find Minerals", active = tracking } end }
+    check(ns.db.buffs and ns.db.tracking, "missing buffs and tracking are on for a fresh install")
+    ns.RefreshBuffs()
+    local icons = ns.BuffIcons()
+    local spells = {}
+    for _, b in ipairs(icons) do if b.__shown then spells[#spells + 1] = b.spell end end
+    check(table.concat(spells, ",") == "Blessing of Might,Devotion Aura,Find Minerals" and CooldownMateBuffRow.__shown,
+        "a paladin with no blessing, no aura and Find Minerals off sees all three: " .. table.concat(spells, ","))
+    check(CooldownMateBuff1 == icons[1], "the first icon has the name its key binding clicks")
+    AURAS["Blessing of Wisdom"] = { expirationTime = NOW + 600, duration = 600 }
+    AURAS["Retribution Aura"] = { expirationTime = 0, duration = 0 }
+    tracking = true
+    ns.RefreshBuffs()
+    check(not CooldownMateBuffRow.__shown and not icons[1].__shown, "any blessing and any aura count; with everything up the row hides")
+    AURAS["Blessing of Wisdom"] = { expirationTime = NOW + 60, duration = 600 }
+    ns.RefreshBuffs()
+    check(icons[1].__shown and icons[1].spell == "Blessing of Might" and icons[1].time.__text == "1:00",
+        "a long buff under two minutes shows with its time")
+    IN_COMBAT = true
+    AURAS["Blessing of Wisdom"] = { expirationTime = NOW + 600, duration = 600 }
+    ns.RefreshBuffs()
+    check(icons[1].__shown, "in a fight the row stays as it was")
+    IN_COMBAT = false
+    Fire("PLAYER_REGEN_ENABLED")
+    check(not icons[1].__shown, "and catches up when the fight ends")
+    AURAS["Blessing of Wisdom"] = nil
+    SlashCmdList.COOLDOWNMATE("buffs")
+    check(not ns.db.buffs and not CooldownMateBuffRow.__shown and not CooldownMate_ShowsBuffs(), "/cmate buffs turns it off, and tells MacroKit")
+    SlashCmdList.COOLDOWNMATE("buffs")
+    check(CooldownMateBuffRow.__shown and CooldownMate_ShowsBuffs(), "and on again")
+    UnitClass = nil
+end
+
 -- 14. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")

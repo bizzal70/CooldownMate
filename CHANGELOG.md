@@ -1,5 +1,13 @@
 # CooldownMate
 
+## 0.2.0
+
+- **Missing buffs above the bar.** Glowing icons for the self-buffs you should have up and don't (your blessing and aura, armor, Fortitude, Inner Fire, shields, aspects, Battle Shout and more), or that are about to run out, plus gathering tracking that is off. Click one to cast it. Any blessing, aura, armor or aspect counts, so your choice is respected.
+- **A key for it:** Key Bindings > AddOns > CooldownMate > Cast a missing buff (handy on a controller).
+- Options: "Show missing buffs" and "Include gathering tracking"; `/cmate buffs` turns it on or off.
+- In a fight the row stays as it was (the game allows no change then); a clicked icon still hides at once.
+- With MacroKit 0.21.0+, MacroKit's own missing-buffs row hides while this one is on.
+
 ## 0.1.4
 
 - **Cooldowns stay on the bar from one enemy to the next.** Pulling the next enemy with another spell (its global cooldown) no longer takes a cooldown off the bar while it is still running.

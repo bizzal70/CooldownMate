@@ -4,6 +4,7 @@ Every ability of yours that is on cooldown, in one bar you can drag anywhere. Ea
 
 ## What it does
 
+- **Missing buffs:** glowing icons above the bar for the self-buffs you should have up and don't (or that are running out), and gathering tracking that is off. Click one, or press its key (Key Bindings > AddOns > CooldownMate), to cast it. `/cmate buffs` turns it on or off.
 - **Shows only what's cooling down.** Use an ability with a cooldown (Judgement, Charge, Frost Nova...) and its icon appears in the bar, counting down. When it is ready again, the icon goes. Spells without a cooldown, and the short wait every spell shares, never show.
 - **Works with macros.** It follows the spells you cast, not your buttons, so a spell inside a macro (Holy Strike inside a rotation macro) shows too.
 - **Works in fights.** In a fight the game hides cooldown lengths from addons. CooldownMate times the number from the spell's own cooldown, or from how long it lasted the last time it could see it.

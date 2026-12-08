@@ -76,7 +76,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 326)
+    window:SetSize(328, 382)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -137,24 +137,32 @@ local function CreateWindow()
             ns.db.minimapButton = not ns.db.minimapButton
             ns.UpdateMinimapButton()
         end)
+    CreateRow(window, -158, true,
+        function() return "Show missing buffs (click to cast)" end,
+        function() return ns.db.buffs end,
+        function() ns.db.buffs = not ns.db.buffs; ns.Try("RefreshBuffs", ns.RefreshBuffs) end)
+    CreateRow(window, -186, true,
+        function() return "Include gathering tracking" end,
+        function() return ns.db.tracking end,
+        function() ns.db.tracking = not ns.db.tracking; ns.Try("RefreshBuffs", ns.RefreshBuffs) end)
     -- Cycle through the choices.
-    CreateRow(window, -166, false,
+    CreateRow(window, -222, false,
         function() return "Look: " .. ns.Look().label:lower() end,
         nil,
         function() ns.db.look = ns.NextKey(ns.LOOKS, ns.Look().key) end)
-    CreateRow(window, -196, false,
+    CreateRow(window, -252, false,
         function() return "Size: " .. ns.Size().label end,
         nil,
         function() ns.db.size = ns.NextKey(ns.SIZES, ns.Size().key) end)
-    CreateRow(window, -226, false,
+    CreateRow(window, -282, false,
         function() return "Grows: " .. ns.Grow().label:lower() end,
         nil,
         function() ns.db.grow = ns.NextKey(ns.GROWS, ns.Grow().key) end)
-    CreateRow(window, -256, false,
+    CreateRow(window, -312, false,
         function() return ns.Testing() and "Hide sample cooldowns" or "Show sample cooldowns" end,
         nil,
         function() ns.Test() end)
-    CreateRow(window, -286, false,
+    CreateRow(window, -342, false,
         function() return "Put the bar back in the middle" end,
         nil,
         function()

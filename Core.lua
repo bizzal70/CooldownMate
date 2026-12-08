@@ -30,6 +30,8 @@ local defaults = {
     onlyInFights = false,  -- show the bar only in a fight
     numbers = true,        -- the countdown number on each icon
     maxIcons = 10,
+    buffs = true,          -- missing self-buffs above the bar, click to cast (Buffs.lua)
+    tracking = true,       -- and gathering tracking that is switched off
     minimapButton = true,
     minimapAngle = 3.6,
     learned = {},          -- spell ID -> how long its cooldown lasted, last time it could be read
@@ -278,6 +280,9 @@ end
 ---------------------------------------------------------------------------
 -- Commands
 ---------------------------------------------------------------------------
+BINDING_HEADER_COOLDOWNMATE = "CooldownMate"
+_G["BINDING_NAME_CLICK CooldownMateBuff1:LeftButton"] = "Cast a missing buff"
+
 SLASH_COOLDOWNMATE1 = "/cooldownmate"
 SLASH_COOLDOWNMATE2 = "/cmate"
 SlashCmdList.COOLDOWNMATE = function(msg)
@@ -305,6 +310,11 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.UpdateMinimapButton()
         ns.Print("Minimap button " .. (ns.db.minimapButton and "shown." or "hidden. /cmate opens the options."))
         ns.RefreshOptions()
+    elseif command == "buffs" then
+        ns.db.buffs = not ns.db.buffs
+        ns.Print(ns.db.buffs and "Showing missing buffs above the bar: click one, or press its key, to cast it."
+            or "No longer showing missing buffs.")
+        ns.Try("RefreshBuffs", ns.RefreshBuffs); ns.RefreshOptions()
     elseif command == "errors" then
         ns.ErrorCommand(rest)
     elseif command == "log" then
@@ -321,6 +331,7 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.Print("/cmate test - sample cooldowns, to see the bar and place it")
         ns.Print("/cmate reset - the bar back to the middle of the screen")
         ns.Print("/cmate button - show or hide the minimap button")
+        ns.Print("/cmate buffs - missing buffs above the bar (click to cast), on or off")
         ns.Print("/cmate debug - what CooldownMate can see, for a bug report")
         ns.Print("/cmate errors - any errors CooldownMate noted")
     end
@@ -359,6 +370,7 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
             ns.Print("Recording a log for a bug report. /reload to save it; /cmate log turns it off.")
         end
         if ns.PlaceBar then ns.Try("PlaceBar", ns.PlaceBar) end
+        if ns.RefreshBuffs then ns.Try("RefreshBuffs", ns.RefreshBuffs) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         -- arg1 unit, arg2 cast GUID, arg3 spell ID
         if arg1 ~= "player" then return end
