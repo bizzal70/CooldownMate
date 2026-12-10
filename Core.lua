@@ -233,12 +233,21 @@ end
 
 -- Every spell on the bar looked at again (the game changed a cooldown:
 -- a reset, a reduction, or one ran out).
+-- True when that changed what the bar shows (one ended, or started over).
 function ns.CheckAll(why)
-    local keys = {}
+    local keys, before, starts = {}, {}, {}
     for key, entry in pairs(ns.running) do
-        if not entry.test then keys[#keys + 1] = key end
+        if not entry.test then
+            keys[#keys + 1] = key
+            before[key], starts[key] = entry, entry.start
+        end
     end
     for _, key in ipairs(keys) do ns.Check(key, why) end
+    for _, key in ipairs(keys) do
+        local entry = ns.running[key]
+        if entry ~= before[key] or (entry and entry.start ~= starts[key]) then return true end
+    end
+    return false
 end
 
 -- Sample cooldowns, to see the bar and put it where you like.
@@ -292,7 +301,7 @@ SlashCmdList.COOLDOWNMATE = function(msg)
         ns.ToggleOptions()
     elseif command == "lock" or command == "unlock" then
         ns.db.locked = command == "lock"
-        ns.Print(ns.db.locked and "Locked in place." or "Unlocked: drag the bar to move it.")
+        ns.Print(ns.db.locked and "Locked in place." or "Unlocked: drag the bar, or use Move in the options (/cmate).")
         ns.Refresh(); ns.RefreshOptions()
     elseif command == "bars" or command == "icons" then
         ns.db.look = command
@@ -326,14 +335,15 @@ SlashCmdList.COOLDOWNMATE = function(msg)
             :format(count, ns.seen.casts, ns.seen.shown, ns.seen.gcd, ns.seen.hidden))
     else
         ns.Print("/cmate - the options")
-        ns.Print("/cmate lock or unlock - keep the bar where it is, or drag it")
+        ns.Print("/cmate lock or unlock - keep the bar where it is, or drag it (or use Move in /cmate)")
         ns.Print("/cmate bars or icons - a timer bar for each cooldown, or a row of icons")
         ns.Print("/cmate test - sample cooldowns, to see the bar and place it")
         ns.Print("/cmate reset - the bar back to the middle of the screen")
         ns.Print("/cmate button - show or hide the minimap button")
         ns.Print("/cmate buffs - missing buffs above the bar (click to cast), on or off")
         ns.Print("/cmate debug - what CooldownMate can see, for a bug report")
-        ns.Print("/cmate errors - any errors CooldownMate noted")
+        ns.Print("/cmate log - record a log of what it sees, on or off (/cmate log clear empties it)")
+        -- The errors line is added by ErrorLog.lua, above the bug-report line.
     end
 end
 
@@ -381,8 +391,11 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
         C_Timer.After(0.2, function() ns.Try("Check", ns.Check, arg3, "cast") end)
         if ns.Refresh then ns.Refresh() end
     elseif event == "SPELL_UPDATE_COOLDOWN" then
-        ns.Try("CheckAll", ns.CheckAll, "update")
-        if ns.Refresh then ns.Refresh() end
+        -- This fires many times a second in a fight, and the bar's own
+        -- ticker redraws it ten times a second anyway: drawn here only when
+        -- a cooldown ended or started over, so it goes at once.
+        local ok, changed = ns.Try("CheckAll", ns.CheckAll, "update")
+        if ok and changed and ns.Refresh then ns.Refresh() end
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         ns.Log(event == "PLAYER_REGEN_DISABLED" and "FIGHT STARTS" or "FIGHT ENDS")
         if ns.Refresh then ns.Refresh() end

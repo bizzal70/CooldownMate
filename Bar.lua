@@ -34,7 +34,9 @@ placeholder:SetAllPoints()
 placeholder:SetColorTexture(0.05, 0.05, 0.06, 0.6)
 local hint = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 hint:SetPoint("CENTER")
-hint:SetText("CooldownMate: drag to move, lock it with /cmate")
+hint:SetText("CooldownMate: drag it, or Move in /cmate")
+
+local DEFAULT_POINT = { "CENTER", "CENTER", 0, -180 }
 
 function ns.PlaceBar()
     bar:ClearAllPoints()
@@ -42,9 +44,27 @@ function ns.PlaceBar()
     if type(saved) == "table" and saved[1] then
         bar:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
     else
-        bar:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+        bar:SetPoint(DEFAULT_POINT[1], UIParent, DEFAULT_POINT[2], DEFAULT_POINT[3], DEFAULT_POINT[4])
     end
     ns.Refresh()
+end
+
+-- The Move buttons in the options (a controller can't drag): 10 points a press.
+ns.NUDGE = 10
+ns.NUDGES = {
+    { label = "Up", x = 0, y = ns.NUDGE },
+    { label = "Down", x = 0, y = -ns.NUDGE },
+    { label = "Left", x = -ns.NUDGE, y = 0 },
+    { label = "Right", x = ns.NUDGE, y = 0 },
+}
+function ns.NudgeBar(dx, dy)
+    if not ns.db then return end
+    local saved = type(ns.db.point) == "table" and ns.db.point[1] and ns.db.point or DEFAULT_POINT
+    ns.db.point = { saved[1], saved[2] or saved[1], (tonumber(saved[3]) or 0) + (dx or 0), (tonumber(saved[4]) or 0) + (dy or 0) }
+    -- Hidden (locked with nothing on cooldown): sample cooldowns, so you
+    -- can see where it goes.
+    if not bar:IsShown() and not ns.Testing() then ns.Test() end
+    ns.PlaceBar()
 end
 
 -- "12", "2.4" under three seconds, "2m" from a minute.

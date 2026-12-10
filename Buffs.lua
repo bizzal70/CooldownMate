@@ -304,18 +304,25 @@ function ns.RefreshBuffs()
     local size = ns.Size and ns.Size().px or 40
     for index, want in ipairs(wanted) do
         local button = icons[index] or CreateIcon(index)
-        button.spell, button.left, button.tracking = want.spell, want.left, want.tracking
-        button:SetAttribute("spell", want.spell)
-        local texture
-        if C_Spell and C_Spell.GetSpellTexture then
-            local ok, t = pcall(C_Spell.GetSpellTexture, want.spell)
-            if ok then texture = t end
+        -- The spell, picture, size and place are only set again when they
+        -- change: this runs on every buff change, many times in a busy minute.
+        if button.spell ~= want.spell then
+            button:SetAttribute("spell", want.spell)
+            local texture
+            if C_Spell and C_Spell.GetSpellTexture then
+                local ok, t = pcall(C_Spell.GetSpellTexture, want.spell)
+                if ok then texture = t end
+            end
+            button.icon:SetTexture(texture or 134400)
         end
-        button.icon:SetTexture(texture or 134400)
+        button.spell, button.left, button.tracking = want.spell, want.left, want.tracking
         button.time:SetText(want.left and TimeText(want.left) or "")
-        button:SetSize(size, size)
-        button:ClearAllPoints()
-        button:SetPoint("LEFT", row, "LEFT", (index - 1) * (size + GAP), 0)
+        if button.atSize ~= size then
+            button.atSize = size
+            button:SetSize(size, size)
+            button:ClearAllPoints()
+            button:SetPoint("LEFT", row, "LEFT", (index - 1) * (size + GAP), 0)
+        end
         button:Show()
     end
     for index = #wanted + 1, #icons do
@@ -341,9 +348,26 @@ for _, event in ipairs({ "UNIT_AURA", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_W
         and pcall(watcher.RegisterUnitEvent, watcher, event, "player")
     if not ok then pcall(watcher.RegisterEvent, watcher, event) end
 end
+-- At most once every quarter second: buffs change in bursts (a fight's
+-- procs, a buff bot), and one look after the burst is enough. The first
+-- change is looked at at once; the rest wait for one look together.
+local THROTTLE = 0.25
+local pending, lastRun = false, nil
+local function Run()
+    pending = false
+    lastRun = GetTime()
+    ns.Try("RefreshBuffs", ns.RefreshBuffs)
+end
+function ns.RefreshBuffsSoon()
+    if pending then return end
+    local wait = lastRun and (THROTTLE - (GetTime() - lastRun)) or 0
+    if wait <= 0 or not (C_Timer and C_Timer.After) then return Run() end
+    pending = true
+    C_Timer.After(wait, Run)
+end
 watcher:SetScript("OnEvent", function(_, event, unit)
     if PLAYER_EVENTS[event] and unit ~= "player" then return end
-    ns.Try("RefreshBuffs", ns.RefreshBuffs)
+    ns.RefreshBuffsSoon()
 end)
 -- Every few seconds too, for buffs running out, weapon enchants (no event
 -- when they fade) and the bar being moved.

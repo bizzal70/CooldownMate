@@ -1,5 +1,28 @@
 local addonName, ns = ...
 
+-- Closes the game's Settings window the way the player's own click would,
+-- then does `after`. It presses the Settings window's own Close button as a
+-- secure click, so the close is the player's own, as if they had pressed it.
+-- Closing it from addon code (HideUIPanel) can leave the controller stuck.
+local function CloseSettingsThen(button, after)
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    local function Arm()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local close = SettingsPanel and SettingsPanel.CloseButton
+        button:SetAttribute("type", close and "click" or nil)
+        button:SetAttribute("clickbutton", close)
+    end
+    Arm()
+    button:HookScript("OnShow", Arm)
+    local last = -1
+    button:SetScript("PostClick", function(...)
+        local now = GetTime and GetTime() or 0
+        if now - last < 0.3 then return end
+        last = now
+        after(...)
+    end)
+end
+
 -- A small options window, drawn from plain colours so it needs no texture
 -- files. Most of it can also be set with /cmate.
 
@@ -7,6 +30,7 @@ local ACCENT_R, ACCENT_G, ACCENT_B = 0.50, 0.82, 0.85
 
 local window
 local controls = {}
+local moveButtons = {}   -- Up, Down, Left, Right under "Move:"
 
 local function Fill(frame, r, g, b, a)
     local texture = frame:CreateTexture(nil, "BACKGROUND")
@@ -76,7 +100,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 382)
+    window:SetSize(328, 412)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -162,7 +186,41 @@ local function CreateWindow()
         function() return ns.Testing() and "Hide sample cooldowns" or "Show sample cooldowns" end,
         nil,
         function() ns.Test() end)
-    CreateRow(window, -342, false,
+    -- Moving the bar without a mouse: the D-pad reaches these.
+    local move = CreateFrame("Frame", nil, window)
+    move:SetSize(300, 24)
+    move:SetPoint("TOPLEFT", 14, -342)
+    local moveLabel = move:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    moveLabel:SetPoint("LEFT", 2, 0)
+    moveLabel:SetText("Move:")
+    local previous
+    for _, way in ipairs(ns.NUDGES) do
+        local button = CreateFrame("Button", nil, move)
+        button:SetSize(54, 24)
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 4, 0) else button:SetPoint("LEFT", 52, 0) end
+        Fill(button, 1, 1, 1, 0.06)
+        Outline(button, 0.35)
+        local hover = button:CreateTexture(nil, "HIGHLIGHT")
+        hover:SetAllPoints()
+        hover:SetColorTexture(1, 1, 1, 0.07)
+        local text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        text:SetPoint("CENTER")
+        text:SetText(way.label)
+        button:SetScript("OnClick", function()
+            ns.NudgeBar(way.x, way.y)
+            ns.RefreshOptions()
+        end)
+        button:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Move the bar " .. way.label:lower() .. " a little")
+            GameTooltip:AddLine("10 points each press. Sample cooldowns show while it would be hidden, so you can see where it goes.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        moveButtons[#moveButtons + 1] = button
+        previous = button
+    end
+    CreateRow(window, -372, false,
         function() return "Put the bar back in the middle" end,
         nil,
         function()
@@ -220,11 +278,14 @@ local function RegisterSettings()
     text:SetWidth(520)
     text:SetJustifyH("LEFT")
     text:SetText("Shows your abilities on cooldown in one bar you can drag anywhere, each with its swirl and a countdown.")
-    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
-    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    -- A secure button can't be anchored to a line of text (the game refuses
+    -- and the page is never listed): to the page, just below the text.
+    open:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -58 - math.max(15, text.GetStringHeight and tonumber((text:GetStringHeight())) or 30))
     open:SetText("Open CooldownMate's options")
-    open:SetScript("OnClick", function()
+    -- The game's Settings closes first, so the window isn't left behind it.
+    CloseSettingsThen(open, function()
         ns.ToggleOptions()
     end)
     local category = Settings.RegisterCanvasLayoutCategory(panel, "CooldownMate")

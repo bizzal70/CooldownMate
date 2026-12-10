@@ -1,5 +1,12 @@
 # CooldownMate
 
+## 0.3.0
+
+- **Move the bar without a mouse.** The options have a **Move** row: Up, Down, Left and Right move the bar 10 points a press, and the controller's D-pad reaches them. If the bar would be hidden (locked with nothing on cooldown), sample cooldowns show so you can see where it goes. **Put the bar back in the middle** is just below.
+- **The button in Options > AddOns closes the game's Settings first**, so CooldownMate's options no longer open hidden behind it.
+- **/cmate help** lists errors once (it was there twice) and now lists **/cmate log**.
+- **Smoother in fights:** the missing-buffs row is looked at no more than four times a second when your buffs change in a burst, and only sets up an icon again when its spell changes. The bar is no longer redrawn on every cooldown update from the game; it still goes at once when a cooldown ends early.
+
 ## 0.2.1
 
 - **Paladins: Blessing of Light and Salvation count.** With either one on you (or its Greater version, or Greater Sanctuary), the missing-buffs row no longer asks you to cast Might.

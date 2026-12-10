@@ -8,7 +8,7 @@ Every ability of yours that is on cooldown, in one bar you can drag anywhere. Ea
 - **Shows only what's cooling down.** Use an ability with a cooldown (Judgement, Charge, Frost Nova...) and its icon appears in the bar, counting down. When it is ready again, the icon goes. Spells without a cooldown, and the short wait every spell shares, never show.
 - **Works with macros.** It follows the spells you cast, not your buttons, so a spell inside a macro (Holy Strike inside a rotation macro) shows too.
 - **Works in fights.** In a fight the game hides cooldown lengths from addons. CooldownMate times the number from the spell's own cooldown, or from how long it lasted the last time it could see it.
-- **Drag it anywhere.** It starts locked, just below the middle of the screen: unlock it in the options (or `/cmate unlock`), then drag the bar or any icon. Lock it to stop it moving and let clicks pass through it.
+- **Drag it anywhere.** It starts locked, just below the middle of the screen: unlock it in the options (or `/cmate unlock`), then drag the bar or any icon. With a controller (or without dragging), use **Move** in the options: Up, Down, Left and Right move it 10 points a press. Lock it to stop it moving and let clicks pass through it.
 - **One icon per ability**, even if it sits on two bars.
 
 ## Options
@@ -23,6 +23,7 @@ Type `/cmate` or click the minimap button (a pocket watch):
 - **Grows**: to the right, to the left, downwards or upwards.
 - **Show the minimap button**
 - **Show sample cooldowns**: to see the bar and put it where you like.
+- **Move**: Up, Down, Left, Right, 10 points a press (the D-pad reaches them). Sample cooldowns show if the bar would be hidden.
 - **Put the bar back in the middle**
 
 ## Commands

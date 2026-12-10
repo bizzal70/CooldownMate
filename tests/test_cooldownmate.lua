@@ -46,6 +46,11 @@ local function Cast(id, duration, gcd)
     RunAfters()
 end
 
+-- The game's Options > AddOns, and its Settings window's own Close button.
+SettingsPanel = CreateFrame("Frame", "SettingsPanel")
+SettingsPanel.CloseButton = CreateFrame("Button")
+Settings = { RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
+    RegisterAddOnCategory = function(category) SETTINGS_CATEGORY = category end }
 local ns = LoadAddon(ADDON_DIR, "CooldownMate")
 Fire("ADDON_LOADED", "CooldownMate")
 check(not ns.LogOn(), "the log is off to begin with")
@@ -112,6 +117,23 @@ check(#Shown() == 1, "Hammer of Justice shows")
 CD[HAMMER] = { startTime = 0, duration = 0 }
 Fire("SPELL_UPDATE_COOLDOWN")
 check(#Shown() == 0, "reset early: gone at once")
+
+-- 5b. An update that changes nothing on the bar isn't drawn again (the
+-- bar's own ticker counts down); one that ends a cooldown is, at once.
+do
+    local real, draws = ns.Refresh, 0
+    ns.Refresh = function(...) draws = draws + 1; return real(...) end
+    Cast(HAMMER, 60)
+    draws = 0
+    for _ = 1, 10 do Fire("SPELL_UPDATE_COOLDOWN") end
+    check(draws == 0 and #Shown() == 1, "ten updates that change nothing: not drawn again")
+    CD[HAMMER] = { startTime = 0, duration = 0 }
+    Fire("SPELL_UPDATE_COOLDOWN")
+    check(draws == 1, "the update that ends it is drawn at once")
+    ns.Refresh = real
+    ns.Refresh()
+    check(#Shown() == 0, "and it is gone")
+end
 
 -- 6. In a fight with the values hidden: timed from what is known.
 HIDE = true
@@ -238,6 +260,49 @@ check(not ns.Testing() and #Shown() == 0, "clicked again, they go at once")
 rows["Show the minimap button"].__scripts.OnClick()
 check(not ns.db.minimapButton and not CooldownMateMinimapButton.__shown, "the minimap button can be hidden")
 
+-- 12b. Moving the bar without a mouse: Up, Down, Left, Right in the options.
+do
+    ns.db.point = nil
+    ns.NudgeBar(0, 10)
+    check(ns.db.point[1] == "CENTER" and ns.db.point[3] == 0 and ns.db.point[4] == -170, "Up moves the bar 10 points up from where it starts")
+    ns.NudgeBar(-10, 0)
+    check(ns.db.point[3] == -10 and ns.db.point[4] == -170 and bar.__point[4] == -10 and bar.__point[5] == -170, "Left moves it left, and it is drawn there")
+    check(#ns.NUDGES == 4 and ns.NUDGES[1].label == "Up" and ns.NUDGES[4].label == "Right", "four Move buttons: Up, Down, Left, Right")
+    if ns.Testing() then ns.Test() end
+    ns.db.locked = true
+    ns.Refresh()
+    check(not bar.__shown, "locked and empty, the bar is hidden")
+    ns.NudgeBar(0, -10)
+    check(ns.Testing() and bar.__shown, "moved while hidden: sample cooldowns show where it is")
+    ns.Test()
+    ns.db.point = nil
+    ns.PlaceBar()
+end
+
+-- 12c. Options > AddOns: its button closes the game's Settings the player's way, then opens the window.
+do
+    check(SETTINGS_CATEGORY and SETTINGS_CATEGORY.name == "CooldownMate", "listed in Options > AddOns")
+    local open
+    for _, f in ipairs(Frames()) do
+        if rawget(f, "__attr") and f.__attr.clickbutton == SettingsPanel.CloseButton then open = f end
+    end
+    check(open and open.__attr.type == "click", "its button presses the Settings window's own Close (a secure click, never HideUIPanel)")
+    window:Hide()
+    open.__scripts.PostClick(open)
+    check(window.__shown, "then the options open, not behind Settings")
+end
+
+-- 12d. /cmate help: every command once, the log included.
+do
+    local from = #PRINTED
+    SlashCmdList.COOLDOWNMATE("help")
+    local said = table.concat(PRINTED, "\n", from + 1)
+    local errors = 0
+    for _ in said:gmatch(" errors %- ") do errors = errors + 1 end
+    check(errors == 1, "help lists /cmate errors once: " .. errors)
+    check(said:find("/cmate log", 1, true) ~= nil, "and /cmate log")
+end
+
 -- 13. The test log recorded the casts, decisions and the bar.
 local checks, bars, hidden, ignored = 0, 0, 0, 0
 for _, line in ipairs(CooldownMateDB.log or {}) do
@@ -295,6 +360,26 @@ do
     check(not ns.db.buffs and not CooldownMateBuffRow.__shown and not CooldownMate_ShowsBuffs(), "/cmate buffs turns it off, and tells MacroKit")
     SlashCmdList.COOLDOWNMATE("buffs")
     check(CooldownMateBuffRow.__shown and CooldownMate_ShowsBuffs(), "and on again")
+    -- A burst of buff changes: one look at once, then one for the rest.
+    local real, runs = ns.RefreshBuffs, 0
+    ns.RefreshBuffs = function(...) runs = runs + 1; return real(...) end
+    NOW = NOW + 10
+    AFTERS = {}
+    for _ = 1, 20 do Fire("UNIT_AURA", "player") end
+    check(runs == 1 and #AFTERS == 1, "20 buff changes at once: looked at once, the rest wait (" .. runs .. ", " .. #AFTERS .. " waiting)")
+    NOW = NOW + 0.3
+    RunAfters()
+    check(runs == 2, "then one look for all the rest")
+    ns.RefreshBuffs = real
+    -- The same buff in the same place: its spell and place aren't set again.
+    local sets = 0
+    local first = ns.BuffIcons()[1]
+    local realSet = first.SetAttribute
+    first.SetAttribute = function(self, ...) sets = sets + 1; return realSet(self, ...) end
+    local spell = first.spell
+    ns.RefreshBuffs()
+    check(first.spell == spell and sets == 0, "the same missing buff again: not set up again")
+    first.SetAttribute = nil
     UnitClass = nil
 end
 
