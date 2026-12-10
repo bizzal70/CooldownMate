@@ -55,7 +55,7 @@ ns.BUFFS = {
                   "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings",
                   "Greater Blessing of Sanctuary", "Greater Blessing of Light", "Greater Blessing of Salvation" },
           cast = { "Blessing of Might", "Blessing of Wisdom" } },
-        { any = { "Devotion Aura", "Retribution Aura", "Concentration Aura", "Crusader Aura",
+        { any = { "Devotion Aura", "Retribution Aura", "Concentration Aura", "Sanctity Aura", "Crusader Aura",
                   "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" },
           cast = { "Devotion Aura", "Retribution Aura" } },
     },
@@ -77,13 +77,76 @@ ns.BUFFS = {
 -- Gathering tracking, any class: each one learned and switched off shows.
 ns.TRACKING = { "Find Herbs", "Find Minerals", "Find Fish", "Find Treasure" }
 
+-- Other game languages: the lists above are English names, so each has one
+-- spell ID (any rank: every rank has the same name) and the game's own name
+-- for that ID is used instead. IDs from Wowhead's WoW Forever spell pages
+-- (wowhead.com/forever/spell=<id>), checked 2026-12-10. Names Forever
+-- doesn't have (Blessing of Sanctuary, Salvation, Crusader Aura, Aspect of
+-- the Dragonhawk...) have no ID and stay English: they never show anyway.
+-- English clients keep the English names, so a wrong ID can't break them.
+ns.SPELL_IDS = {
+    ["Power Word: Fortitude"] = 1243, ["Prayer of Fortitude"] = 21562, ["Inner Fire"] = 588,
+    ["Divine Spirit"] = 14752, ["Prayer of Spirit"] = 27681,
+    ["Arcane Intellect"] = 1459, ["Arcane Brilliance"] = 23028, ["Molten Armor"] = 428741,
+    ["Mage Armor"] = 6117, ["Ice Armor"] = 7302, ["Frost Armor"] = 168,
+    ["Fel Armor"] = 403619, ["Demon Armor"] = 706, ["Demon Skin"] = 687,
+    ["Mark of the Wild"] = 1126, ["Gift of the Wild"] = 21849, ["Thorns"] = 467, ["Omen of Clarity"] = 16864,
+    ["Blessing of Might"] = 19740, ["Blessing of Wisdom"] = 19742, ["Blessing of Kings"] = 20217,
+    ["Blessing of Light"] = 26650, ["Greater Blessing of Might"] = 25782, ["Greater Blessing of Wisdom"] = 25894,
+    ["Greater Blessing of Kings"] = 25898,
+    ["Devotion Aura"] = 465, ["Retribution Aura"] = 7294, ["Concentration Aura"] = 19746, ["Sanctity Aura"] = 20218,
+    ["Shadow Resistance Aura"] = 19876, ["Frost Resistance Aura"] = 19888, ["Fire Resistance Aura"] = 19891,
+    ["Lightning Shield"] = 324, ["Water Shield"] = 408510,
+    ["Windfury Weapon"] = 8232, ["Flametongue Weapon"] = 8024, ["Frostbrand Weapon"] = 8033, ["Rockbiter Weapon"] = 8017,
+    ["Battle Shout"] = 6673, ["Commanding Shout"] = 403215,
+    ["Aspect of the Hawk"] = 13165, ["Aspect of the Monkey"] = 13163, ["Aspect of the Cheetah"] = 5118,
+    ["Aspect of the Pack"] = 13159, ["Aspect of the Wild"] = 20043, ["Aspect of the Viper"] = 415423,
+    ["Aspect of the Beast"] = 13161, ["Trueshot Aura"] = 19506,
+    ["Find Herbs"] = 2383, ["Find Minerals"] = 2580, ["Find Fish"] = 43308, ["Find Treasure"] = 2481,
+}
+
 local function Usable(value)
     return value ~= nil and not (issecretvalue and issecretvalue(value))
+end
+
+-- Whether the game is in English: then the English names are used as they
+-- are. Asked once.
+local english
+local function English()
+    if english == nil then
+        local ok, locale = pcall(GetLocale)
+        english = not (ok and type(locale) == "string") or locale:sub(1, 2) == "en"
+    end
+    return english
+end
+
+-- The game's name for one of the English names above: the same name on an
+-- English client, else the name of its spell ID (in the player's language),
+-- else the English name. Looked up once (a name the game doesn't have
+-- yet is asked again next time).
+local localized = {}
+function ns.GameName(name)
+    if English() then return name end
+    if localized[name] then return localized[name] end
+    local id = ns.SPELL_IDS[name]
+    if not id or not C_Spell then return name end
+    local ok, found
+    if C_Spell.GetSpellName then ok, found = pcall(C_Spell.GetSpellName, id) end
+    if not (ok and type(found) == "string") and C_Spell.GetSpellInfo then
+        local okInfo, info = pcall(C_Spell.GetSpellInfo, id)
+        ok, found = okInfo, okInfo and type(info) == "table" and info.name or nil
+    end
+    if ok and type(found) == "string" and found ~= "" and Usable(found) then
+        localized[name] = found
+        return found
+    end
+    return name
 end
 
 -- The name the game gives a spell this character has learned, or nil.
 function ns.LearnedSpell(name)
     if not (C_Spell and C_Spell.GetSpellInfo) then return nil end
+    name = ns.GameName(name)
     local ok, info = pcall(C_Spell.GetSpellInfo, name)
     if not ok or type(info) ~= "table" or not Usable(info.spellID) then return nil end
     for _, ask in ipairs({ IsPlayerSpell or false, IsSpellKnown or false, IsSpellKnownOrOverridesKnown or false }) do
@@ -107,7 +170,7 @@ end
 local function FindBuff(names)
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then return nil, "unknown" end
     for _, name in ipairs(names) do
-        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", name, "HELPFUL")
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", ns.GameName(name), "HELPFUL")
         if not ok then return nil, "unknown" end
         if aura ~= nil then
             if type(aura) ~= "table" then return nil, "unknown" end
@@ -132,6 +195,7 @@ end
 -- Whether a tracking spell is on: from the minimap's tracking list, else
 -- from its buff. nil when the game won't say.
 local function TrackingOn(spell)
+    spell = ns.GameName(spell)
     local map = C_Minimap
     if map and map.GetNumTrackingTypes and map.GetTrackingInfo then
         local okCount, count = pcall(map.GetNumTrackingTypes)

@@ -70,7 +70,7 @@ function ns.NextKey(list, key)
 end
 
 function ns.Print(msg)
-    print("|cff7fd1d9CooldownMate|r: " .. tostring(msg))
+    print("|cffd9a066CooldownMate|r: " .. tostring(msg))
 end
 
 -- A value an addon may read (not hidden by the game in a fight).

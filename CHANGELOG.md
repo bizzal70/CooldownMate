@@ -1,5 +1,17 @@
 # CooldownMate
 
+## 0.3.1
+
+- Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was teal).
+- With a controller, B closes the loot window again while one of CooldownMate's windows is open (it used to close CooldownMate's window and leave the loot up).
+- Missing buffs work in any game language: the buff, tracking and spell names now come from the game itself (one Forever spell ID each, from Wowhead's WoW Forever pages), so German, French and other clients see and cast the right buffs. English clients are unchanged.
+- **Sanctity Aura counts as an aura,** so a Retribution paladin running it is no longer told an aura is missing.
+- Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.
+- Under the hood: README's "More from this author" list refreshed (handhelds like the Legion Go, current descriptions).
+- **The addon list's description mentions the missing buffs** shown above the bar. Under the hood: README's "More from this author" list refreshed.
+- Under the hood: a German-client test (tests/test_buffs_lang.lua), plus a check that every Forever spell in the lists has an ID.
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.3.0
 
 - **Move the bar without a mouse.** The options have a **Move** row: Up, Down, Left and Right move the bar 10 points a press, and the controller's D-pad reaches them. If the bar would be hidden (locked with nothing on cooldown), sample cooldowns show so you can see where it goes. **Put the bar back in the middle** is just below.
