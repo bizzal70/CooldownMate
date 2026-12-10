@@ -48,8 +48,12 @@ ns.BUFFS = {
         { any = { "Omen of Clarity" }, cast = { "Omen of Clarity" } },
     },
     PALADIN = {
+        -- Any blessing on you counts, the ones a group asks for (Light,
+        -- Salvation) included: no nagging to swap it for Might (0.2.1).
         { any = { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings", "Blessing of Sanctuary",
-                  "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings" },
+                  "Blessing of Light", "Blessing of Salvation",
+                  "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings",
+                  "Greater Blessing of Sanctuary", "Greater Blessing of Light", "Greater Blessing of Salvation" },
           cast = { "Blessing of Might", "Blessing of Wisdom" } },
         { any = { "Devotion Aura", "Retribution Aura", "Concentration Aura", "Crusader Aura",
                   "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" },

@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.2.1
+
+- **Paladins: Blessing of Light and Salvation count.** With either one on you (or its Greater version, or Greater Sanctuary), the missing-buffs row no longer asks you to cast Might.
+
 ## 0.2.0
 
 - **Missing buffs above the bar.** Glowing icons for the self-buffs you should have up and don't (your blessing and aura, armor, Fortitude, Inner Fire, shields, aspects, Battle Shout and more), or that are about to run out, plus gathering tracking that is off. Click one to cast it. Any blessing, aura, armor or aspect counts, so your choice is respected.

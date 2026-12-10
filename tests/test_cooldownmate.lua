@@ -287,6 +287,10 @@ do
     Fire("PLAYER_REGEN_ENABLED")
     check(not icons[1].__shown, "and catches up when the fight ends")
     AURAS["Blessing of Wisdom"] = nil
+    AURAS["Blessing of Salvation"] = { expirationTime = NOW + 600, duration = 600 }
+    ns.RefreshBuffs()
+    check(not icons[1].__shown or icons[1].spell ~= "Blessing of Might", "Salvation on you counts as a blessing: no Might nag")
+    AURAS["Blessing of Salvation"] = nil
     SlashCmdList.COOLDOWNMATE("buffs")
     check(not ns.db.buffs and not CooldownMateBuffRow.__shown and not CooldownMate_ShowsBuffs(), "/cmate buffs turns it off, and tells MacroKit")
     SlashCmdList.COOLDOWNMATE("buffs")
