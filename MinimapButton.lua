@@ -49,7 +49,8 @@ end
 button:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", FollowCursor) end)
 button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 button:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
-button:SetScript("OnClick", function() ns.ToggleOptions() end)
+-- The tooltip goes first: it would stay up over the window.
+button:SetScript("OnClick", function() GameTooltip:Hide(); ns.ToggleOptions() end)
 button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine("CooldownMate")

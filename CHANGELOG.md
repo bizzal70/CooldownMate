@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.3.2
+
+- The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).
+
 ## 0.3.1
 
 - Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was teal).
