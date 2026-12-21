@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.3.3
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.3.2
 
 - The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).
