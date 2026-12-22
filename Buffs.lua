@@ -45,7 +45,7 @@ ns.BUFFS = {
     DRUID = {
         { any = { "Mark of the Wild", "Gift of the Wild" }, cast = { "Mark of the Wild" } },
         { any = { "Thorns" }, cast = { "Thorns" } },
-        { any = { "Omen of Clarity" }, cast = { "Omen of Clarity" } },
+        -- Not Omen of Clarity: it is a passive in Forever (0.3.4).
     },
     PALADIN = {
         -- Any blessing on you counts, the ones a group asks for (Light,
@@ -90,7 +90,7 @@ ns.SPELL_IDS = {
     ["Arcane Intellect"] = 1459, ["Arcane Brilliance"] = 23028, ["Molten Armor"] = 428741,
     ["Mage Armor"] = 6117, ["Ice Armor"] = 7302, ["Frost Armor"] = 168,
     ["Fel Armor"] = 403619, ["Demon Armor"] = 706, ["Demon Skin"] = 687,
-    ["Mark of the Wild"] = 1126, ["Gift of the Wild"] = 21849, ["Thorns"] = 467, ["Omen of Clarity"] = 16864,
+    ["Mark of the Wild"] = 1126, ["Gift of the Wild"] = 21849, ["Thorns"] = 467,
     ["Blessing of Might"] = 19740, ["Blessing of Wisdom"] = 19742, ["Blessing of Kings"] = 20217,
     ["Blessing of Light"] = 26650, ["Greater Blessing of Might"] = 25782, ["Greater Blessing of Wisdom"] = 25894,
     ["Greater Blessing of Kings"] = 25898,

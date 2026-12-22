@@ -383,5 +383,22 @@ do
     UnitClass = nil
 end
 
+-- 13c. Omen of Clarity is a passive in Forever: never asked for (0.3.4).
+do
+    local KNOWN = { ["Mark of the Wild"] = 1126, ["Thorns"] = 467, ["Omen of Clarity"] = 16864 }
+    local AURAS = { ["Mark of the Wild"] = { expirationTime = 0, duration = 0 }, ["Thorns"] = { expirationTime = 0, duration = 0 } }
+    UnitClass = function() return "Druid", "DRUID", 11 end
+    C_Spell.GetSpellInfo = function(name) local id = KNOWN[name]; return id and { spellID = id, name = name } or nil end
+    IsPlayerSpell = function(id) return id ~= nil end
+    C_UnitAuras = { GetAuraDataBySpellName = function(_, name) return AURAS[name] end }
+    C_Minimap = nil
+    ns.RefreshBuffs()
+    local spells = {}
+    for _, b in ipairs(ns.BuffIcons()) do if b.__shown then spells[#spells + 1] = b.spell end end
+    check(#spells == 0, "a druid with Mark of the Wild and Thorns up sees no missing buff, Omen of Clarity learned: " .. table.concat(spells, ","))
+    check(ns.SPELL_IDS["Omen of Clarity"] == nil, "Omen of Clarity is off the buff spell list")
+    UnitClass = nil
+end
+
 -- 14. Nothing went wrong along the way.
 check(#(CooldownMateDB.errorLog or {}) == 0, "no errors were noted")

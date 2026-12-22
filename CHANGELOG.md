@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.3.4
+
+- **Druids are no longer asked to cast Omen of Clarity.** It is a passive in Forever, so its icon above the bar could never be cleared.
+
 ## 0.3.3
 
 - **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
