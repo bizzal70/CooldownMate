@@ -1,5 +1,10 @@
 # CooldownMate
 
+## 0.4.0
+
+- **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.3.4
 
 - **Druids are no longer asked to cast Omen of Clarity.** It is a passive in Forever, so its icon above the bar could never be cleared.

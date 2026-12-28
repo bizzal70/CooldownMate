@@ -43,6 +43,10 @@ Type `/cmate` or click the minimap button (a pocket watch):
 - Spells only, for now: not items or trinkets.
 - If the game hides a spell's cooldown in a fight and CooldownMate has never seen its length, it can't show it that time. Using it once out of a fight teaches it.
 
+## Controller
+
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:
