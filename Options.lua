@@ -211,7 +211,7 @@ local function CreateWindow()
             ns.RefreshOptions()
         end)
         button:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            if not ns.PadHints.Own(self, "ANCHOR_TOP") then return end
             GameTooltip:AddLine("Move the bar " .. way.label:lower() .. " a little")
             GameTooltip:AddLine("10 points each press. Sample cooldowns show while it would be hidden, so you can see where it goes.", 1, 1, 1, true)
             GameTooltip:Show()
