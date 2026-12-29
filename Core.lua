@@ -358,7 +358,10 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" then
         if arg1 ~= addonName then return end
+        -- A new install gets one line saying what it does; others know.
+        local newInstall = CooldownMateDB == nil
         CooldownMateDB = CooldownMateDB or {}
+        if CooldownMateDB.welcomed == nil then CooldownMateDB.welcomed = not newInstall end
         for key, value in pairs(defaults) do
             if CooldownMateDB[key] == nil then
                 CooldownMateDB[key] = type(value) == "table" and {} or value
@@ -375,6 +378,10 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
         ns.db = CooldownMateDB
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
+        if not ns.db.welcomed then
+            ns.db.welcomed = true
+            ns.Print("Use an ability with a cooldown, and it shows on screen until it's ready again. Click the minimap button or type /cmate to move it or change how it looks.")
+        end
         if ns.LogOn() then
             ns.Log(("LOGIN CooldownMate %s"):format(tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"))))
             ns.Print("Recording a log for a bug report. /reload to save it; /cmate log turns it off.")

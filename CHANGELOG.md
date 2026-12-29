@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.5.1
+
+- **New players are told what CooldownMate does** the first time they log in with it, and where its options are. If you already use it, nothing changes.
+
 ## 0.5.0
 
 - **With a controller, tooltips no longer cover the window.** With room beside the window, the tooltip sits there. With no room, as on a handheld, the list stays clear and the line of button hints says **X Details**: X shows the tooltip under or over the row you're on, and keeps showing it as you move. X again puts it away. X keeps its usual job when there is nothing to show.

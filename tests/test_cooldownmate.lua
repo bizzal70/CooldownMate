@@ -56,6 +56,10 @@ Fire("ADDON_LOADED", "CooldownMate")
 check(not ns.LogOn(), "the log is off to begin with")
 ns.db.logging = true
 Fire("PLAYER_LOGIN")
+do
+    local function Count() local n = 0; for _, line in ipairs(PRINTED) do if line:find("shows on screen until it's ready again", 1, true) then n = n + 1 end end return n end
+    check(Count() == 1 and ns.db.welcomed, "a new player is told what it does")
+end
 local bar = CooldownMateBar
 
 local function Shown()
