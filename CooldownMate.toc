@@ -2,6 +2,7 @@
 ## Title: CooldownMate
 ## Notes: Your abilities on cooldown in one bar you can drag anywhere, each with its swirl and a countdown, and your missing buffs above it. Type /cmate.
 ## Author: bizzal70
+## Category: Bizzal's Forever Toolkit
 ## Version: 0.6.0
 ## SavedVariables: CooldownMateDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
