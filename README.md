@@ -13,6 +13,8 @@ Every ability of yours that is on cooldown, in one bar you can drag anywhere. Ea
 
 ## Options
 
+New here? **How to use**, at the top of the options (or `/cmate how`), is one short page with the few things to know. It shows by itself the first time a new player opens the options.
+
 Type `/cmate` or click the minimap button (a pocket watch):
 
 - **Lock in place**: stops dragging; with nothing on cooldown the bar hides.

@@ -299,6 +299,8 @@ SlashCmdList.COOLDOWNMATE = function(msg)
     local rest = (msg or ""):match("^%s*%S+%s*(.-)%s*$")
     if command == "" then
         ns.ToggleOptions()
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(ns.OptionsShown() and CooldownMateOptions or nil)
     elseif command == "lock" or command == "unlock" then
         ns.db.locked = command == "lock"
         ns.Print(ns.db.locked and "Locked in place." or "Unlocked: drag the bar, or use Move in the options (/cmate).")
@@ -376,6 +378,7 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
             CooldownMateDB.release, CooldownMateDB.logging, CooldownMateDB.log = true, nil, nil
         end
         ns.db = CooldownMateDB
+        if newInstall then ns.db.howToDue = true end    -- "How to use", once (HowTo.lua)
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         if not ns.db.welcomed then

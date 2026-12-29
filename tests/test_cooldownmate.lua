@@ -53,6 +53,28 @@ Settings = { RegisterCanvasLayoutCategory = function(panel, name) return { panel
     RegisterAddOnCategory = function(category) SETTINGS_CATEGORY = category end }
 local ns = LoadAddon(ADDON_DIR, "CooldownMate")
 Fire("ADDON_LOADED", "CooldownMate")
+-- "How to use": first, once, for a new player (HowTo.lua).
+do
+    local page
+    local function Heads() local all = {} for _, s in ipairs(page.steps) do local t = s.head:GetText() if t and t ~= "" then all[#all + 1] = t end end return table.concat(all, " / ") end
+    local function Close() page:Hide(); page.__scripts.OnHide(page) end      -- the game says so when a window closes
+    check(ns.db.howToDue == true, "how to use: due for a new install")
+    ns.ToggleOptions()
+    page = ns.howToPage
+    check(page and page:IsShown() and not CooldownMateOptions:IsShown() and not ns.db.howToDue, "how to use: first, before the options")
+    check(Heads() == "Fight as you always do / Put it where you like / Change how it looks / Something glows above it?", "how to use: its steps: " .. Heads())
+    check(page.steps[2].text:GetText():find("untick Lock in place", 1, true), "how to use: it starts locked, so it says how to unlock")
+    Close()
+    check(CooldownMateOptions:IsShown(), "how to use: Got it goes on to the options")
+    local padUI = ns.PadHints.PadUI
+    ns.PadHints.PadUI, ns.db.buffs = function() return true end, false
+    CooldownMateOptions.how.__scripts.OnClick(CooldownMateOptions.how)
+    check(page:IsShown() and page.steps[2].text:GetText():find("next to Move", 1, true) and not Heads():find("glows", 1, true), "how to use: follows the controller and the settings")
+    ns.PadHints.PadUI, ns.db.buffs = padUI, true
+    Close()
+    ns.ToggleOptions()
+    check(not ns.OptionsShown() and not page:IsShown(), "how to use: closed, both")
+end
 check(not ns.LogOn(), "the log is off to begin with")
 ns.db.logging = true
 Fire("PLAYER_LOGIN")

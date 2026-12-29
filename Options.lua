@@ -128,6 +128,7 @@ local function CreateWindow()
 
     ns.CloseWithPadB(_G[addonName .. "Options"], addonName .. "Options")
     local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    window.title = title
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("CooldownMate")
 
@@ -141,6 +142,9 @@ local function CreateWindow()
     closeLabel:SetPoint("CENTER")
     closeLabel:SetText("x")
     close:SetScript("OnClick", function() window:Hide() end)
+    window.how = ns.HowToButton(window, "How to use", 92, 24)
+    window.how:SetPoint("RIGHT", close, "LEFT", -4, 0)
+    window.how:SetScript("OnClick", function() ns.ShowHowTo(window) end)
 
     CreateRow(window, -46, true,
         function() return "Lock in place (clicks go through it)" end,
@@ -242,7 +246,9 @@ function ns.FitOptions()
         if needed > widest then widest = math.ceil(needed) end
     end
     for _, control in ipairs(controls) do control:SetWidth(widest) end
-    window:SetWidth(math.max(WINDOW_WIDTH, widest + 28))
+    -- Wide enough for the title beside How to use as well.
+    local titleWidth = tonumber((window.title:GetStringWidth())) or 0
+    window:SetWidth(math.ceil(math.max(WINDOW_WIDTH, widest + 28, titleWidth + (tonumber((window.how:GetWidth())) or 92) + 66)))
     return widest
 end
 
@@ -253,11 +259,41 @@ function ns.RefreshOptions()
     ns.FitOptions()
 end
 
+function ns.OptionsShown()
+    return window ~= nil and window:IsShown() and true or false
+end
+
+-- The steps "How to use" shows (HowTo.lua): only what is switched on.
+ns.HOWTO = {
+    title = "How to use CooldownMate",
+    back = "To see this again: How to use, at the top of CooldownMate's options.",
+    steps = function()
+        local steps = {}
+        local function Step(icon, head, text)
+            steps[#steps + 1] = { icon = "Interface\\Icons\\" .. icon, head = head, text = text }
+        end
+        Step("INV_Misc_PocketWatch_01", "Fight as you always do",
+            "Use an ability with a cooldown, and it shows on screen until it's ready again. This works in macros too.")
+        Step("INV_Misc_Map_01", "Put it where you like", ns.PadHints.PadUI()
+            and "In CooldownMate's options, press Up, Down, Left or Right next to Move."
+            or ns.db.locked and "In CooldownMate's options, untick Lock in place. Then drag it."
+            or "Drag it. Then tick Lock in place in CooldownMate's options.")
+        Step("INV_Misc_Gear_01", "Change how it looks",
+            "In the options, choose icons or bars, and the size. Press Show sample cooldowns to see it right away.")
+        if ns.db.buffs then
+            Step("Spell_Holy_PowerWordShield", "Something glows above it?",
+                "That's a buff you're missing, or one that's running out."
+                .. (ns.PadHints.PadUI() and " Cast it, and the icon goes away. In a fight, that waits until the fight ends." or " Click it to cast it."))
+        end
+        return steps
+    end,
+}
+
 function ns.ToggleOptions()
     if not window then CreateWindow() end
     if window:IsShown() then
         window:Hide()
-    else
+    elseif not ns.HowToFirst(window) then
         ns.RefreshOptions()
         window:Show()
         -- Again once the text has been drawn and measured.

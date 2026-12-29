@@ -1,5 +1,11 @@
 # CooldownMate
 
+## 0.6.0
+
+- **New: How to use.** One short page with pictures: what shows on screen, moving it, changing how it looks, and missing buffs. New players see it once, the first time they open the options. Everyone can open it with **How to use** at the top of the options, or `/cmate how`.
+- **Your controller's own button names everywhere:** PlayStation and Nintendo controllers get their own button names in CooldownMate's texts.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.5.1
 
 - **New players are told what CooldownMate does** the first time they log in with it, and where its options are. If you already use it, nothing changes.
@@ -28,7 +34,7 @@
 
 ## 0.3.1
 
-- Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was teal).
+- Chat lines now start with the suite's gold-brown name color, the same as the rest of Bizzal's Forever addons. (it was teal).
 - With a controller, B closes the loot window again while one of CooldownMate's windows is open (it used to close CooldownMate's window and leave the loot up).
 - Missing buffs work in any game language: the buff, tracking and spell names now come from the game itself (one Forever spell ID each, from Wowhead's WoW Forever pages), so German, French and other clients see and cast the right buffs. English clients are unchanged.
 - **Sanctity Aura counts as an aura,** so a Retribution paladin running it is no longer told an aura is missing.
