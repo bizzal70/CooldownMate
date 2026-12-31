@@ -1,5 +1,9 @@
 # CooldownMate
 
+## 0.6.1
+
+- **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.
+
 ## 0.6.0
 
 - **New: How to use.** One short page with pictures: what shows on screen, moving it, changing how it looks, and missing buffs. New players see it once, the first time they open the options. Everyone can open it with **How to use** at the top of the options, or `/cmate how`.
